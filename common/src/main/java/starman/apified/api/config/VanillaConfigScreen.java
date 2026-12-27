@@ -1,0 +1,413 @@
+package starman.apified.api.config;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.*;
+
+@SuppressWarnings("unused")
+public class VanillaConfigScreen extends Screen {
+    private static final int DEFAULT_OPTION_WIDTH = 220;
+    private static final int OPTION_HEIGHT = 20;
+    private static final int OPTION_GAP = 26;
+    private static final int COLUMN_GAP = 8;
+    private static final int LABEL_PADDING_X = 6;
+    private static final int LABEL_FIELD_GAP = 6;
+    private static final int TITLE_Y = 16;
+    private static final int TITLE_COLOR = 0xFFFFFFFF;
+    private static final int LABEL_COLOR = 0xFFE0E0E0;
+    private static final int WARNING_COLOR = 0xFFFF5555;
+    private static final int ROW_BG_COLOR = 0x66000000;
+
+    private final @Nullable Screen parent;
+    private final List<ConfigOption> options;
+    private final @Nullable Runnable onSave;
+    private final Component saveButtonLabel;
+    private final Component unsavedWarning;
+    private final List<RowLabel> rowLabels = new ArrayList<>();
+
+    private int optionWidth = DEFAULT_OPTION_WIDTH;
+    private int configuredColumns = 1;
+    private boolean hasUnsavedChanges = false;
+    private boolean showWarning = false;
+
+    private VanillaConfigScreen(
+            Component title,
+            @Nullable Screen parent,
+            List<ConfigOption> options,
+            @Nullable Runnable onSave,
+            Component saveButtonLabel,
+            Component unsavedWarning
+    ) {
+        super(title);
+        this.parent = parent;
+        this.options = options;
+        this.onSave = onSave;
+        this.saveButtonLabel = saveButtonLabel;
+        this.unsavedWarning = unsavedWarning;
+    }
+
+    public static Builder builder(Component title) {
+        return new Builder(title);
+    }
+
+    protected int columnsPerRow() {
+        return configuredColumns;
+    }
+
+    private int resolvedColumnsPerRow() {
+        int cols = columnsPerRow();
+        if (cols <= 1) {
+            return 1;
+        }
+        return Math.min(3, cols);
+    }
+
+    @Override
+    protected void init() {
+        rowLabels.clear();
+
+        List<ConfigOption.BooleanOption> boolOptions = new ArrayList<>();
+        List<ConfigOption.NumberFieldOption> numberOptions = new ArrayList<>();
+        for (ConfigOption option : options) {
+            if (option instanceof ConfigOption.BooleanOption boolOption) {
+                boolOptions.add(boolOption);
+            } else if (option instanceof ConfigOption.NumberFieldOption numberOption) {
+                numberOptions.add(numberOption);
+            }
+        }
+
+        int centerX = this.width / 2;
+        int y = this.height / 6 + 24;
+
+        if (!boolOptions.isEmpty()) {
+            int cols = resolvedColumnsPerRow();
+            int rowLeft = centerX - optionWidth / 2;
+            int gapsWidth = COLUMN_GAP * (cols - 1);
+            int availableWidth = Math.max(cols, optionWidth - gapsWidth);
+            int baseCellWidth = availableWidth / cols;
+            int remainder = availableWidth % cols;
+
+            int x = rowLeft;
+            for (int i = 0; i < boolOptions.size(); i++) {
+                ConfigOption.BooleanOption option = boolOptions.get(i);
+                int col = i % cols;
+                int cellWidth = baseCellWidth + (col < remainder ? 1 : 0);
+
+                AbstractWidget widget = option.createWidget(x, y, cellWidth, OPTION_HEIGHT, this::markChanged);
+                this.addRenderableWidget(widget);
+
+                if (col == cols - 1 || i == boolOptions.size() - 1) {
+                    y += OPTION_GAP;
+                    x = rowLeft;
+                } else {
+                    x += cellWidth + COLUMN_GAP;
+                }
+            }
+        }
+
+        int numberX = centerX - optionWidth / 2;
+        for (ConfigOption.NumberFieldOption option : numberOptions) {
+            AbstractWidget widget = option.createWidget(numberX, y, optionWidth, OPTION_HEIGHT, this::markChanged);
+            this.addRenderableWidget(widget);
+
+            int fieldWidth = Math.min(90, Math.max(50, optionWidth / 3));
+            int labelX = numberX + LABEL_PADDING_X;
+            int labelY = y + (OPTION_HEIGHT - 8) / 2;
+            int maxLabelWidth = Math.max(0, optionWidth - fieldWidth - LABEL_PADDING_X - LABEL_FIELD_GAP);
+
+            Component labelText = ellipsize(option.key(), maxLabelWidth);
+
+            rowLabels.add(new RowLabel(
+                    labelText,
+                    numberX,
+                    y,
+                    optionWidth,
+                    OPTION_HEIGHT,
+                    labelX,
+                    labelY
+            ));
+
+            y += OPTION_GAP;
+        }
+
+        this.addRenderableWidget(
+                Button.builder(saveButtonLabel, btn -> saveAndClose())
+                        .bounds(centerX - 100, this.height - 28, 200, OPTION_HEIGHT)
+                        .build()
+        );
+    }
+
+    public void markChanged() {
+        this.hasUnsavedChanges = true;
+        this.showWarning = false;
+    }
+
+    private void saveAndClose() {
+        for (ConfigOption option : options) {
+            option.apply();
+        }
+        if (onSave != null) {
+            onSave.run();
+        }
+        this.hasUnsavedChanges = false;
+        this.showWarning = false;
+        this.minecraft.setScreen(this.parent);
+    }
+
+    private Component ellipsize(Component text, int maxWidth) {
+        if (maxWidth <= 0) {
+            return Component.empty();
+        }
+        if (this.font.width(text) <= maxWidth) {
+            return text;
+        }
+        String ellipsis = "...";
+        int ellipsisWidth = this.font.width(ellipsis);
+        int targetWidth = Math.max(0, maxWidth - ellipsisWidth);
+
+        String raw = text.getString();
+        int end = raw.length();
+        while (end > 0 && this.font.width(raw.substring(0, end)) > targetWidth) {
+            end--;
+        }
+        return Component.literal(raw.substring(0, end) + ellipsis);
+    }
+
+    @Override
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        for (RowLabel label : rowLabels) {
+            graphics.fill(
+                    label.bgX(),
+                    label.bgY(),
+                    label.bgX() + label.bgWidth(),
+                    label.bgY() + label.bgHeight(),
+                    ROW_BG_COLOR
+            );
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, a);
+
+        int titleX = (this.width - this.font.width(this.title)) / 2;
+        graphics.text(this.font, this.title, titleX, TITLE_Y, TITLE_COLOR, true);
+
+        for (RowLabel label : rowLabels) {
+            graphics.text(this.font, label.text().getVisualOrderText(), label.textX(), label.textY(), LABEL_COLOR, true);
+        }
+
+        if (this.showWarning) {
+            int warnX = (this.width - this.font.width(this.unsavedWarning)) / 2;
+            int warnY = this.height - 28 - 14;
+            graphics.text(this.font, this.unsavedWarning, warnX, warnY, WARNING_COLOR, true);
+        }
+    }
+
+    @Override
+    public void onClose() {
+        boolean dirty = hasUnsavedChanges || options.stream().anyMatch(ConfigOption::isDirty);
+        if (dirty && !this.showWarning) {
+            this.showWarning = true;
+            return;
+        }
+        if (dirty) {
+            for (ConfigOption option : options) {
+                option.revert();
+            }
+        }
+        this.minecraft.setScreen(this.parent);
+    }
+
+    private record RowLabel(
+            Component text,
+            int bgX,
+            int bgY,
+            int bgWidth,
+            int bgHeight,
+            int textX,
+            int textY
+    ) {}
+
+    public static final class Builder {
+        private final Component title;
+        private final List<ConfigOption> options = new ArrayList<>();
+        private @Nullable Screen parent;
+        private @Nullable Runnable onSave;
+        private int optionWidth = DEFAULT_OPTION_WIDTH;
+        private int columnsPerRow = 1;
+        private Component saveButtonLabel = Component.translatable("config.save");
+        private Component unsavedWarning = Component.translatable("config.unsaved_changes")
+                .withStyle(ChatFormatting.RED);
+
+        public Builder(Component title) {
+            this.title = title;
+        }
+
+        public Builder parent(@Nullable Screen parent) {
+            this.parent = parent;
+            return this;
+        }
+
+        public Builder optionWidth(int optionWidth) {
+            this.optionWidth = optionWidth;
+            return this;
+        }
+
+        public Builder columnsPerRow(int columnsPerRow) {
+            this.columnsPerRow = columnsPerRow;
+            return this;
+        }
+
+        public Builder onSave(@Nullable Runnable onSave) {
+            this.onSave = onSave;
+            return this;
+        }
+
+        public Builder saveButtonLabel(Component label) {
+            this.saveButtonLabel = label;
+            return this;
+        }
+
+        public Builder saveButtonKey(String translationKey, Object... args) {
+            this.saveButtonLabel = Component.translatable(translationKey, args);
+            return this;
+        }
+
+        public Builder unsavedWarning(Component warning) {
+            this.unsavedWarning = warning;
+            return this;
+        }
+
+        public Builder unsavedWarningKey(String translationKey, Object... args) {
+            this.unsavedWarning = Component.translatable(translationKey, args).withStyle(ChatFormatting.RED);
+            return this;
+        }
+
+        public Builder bool(Component key, @Nullable Component tooltip, Setting.Bool setting) {
+            options.add(new ConfigOption.BooleanOption(key, tooltip, setting));
+            return this;
+        }
+
+        public Builder bool(
+                Component key,
+                String tooltipTranslationKey,
+                Setting.Bool setting,
+                Object... tooltipArgs
+        ) {
+            Component tooltip = Component.translatable(tooltipTranslationKey, tooltipArgs);
+            options.add(new ConfigOption.BooleanOption(key, tooltip, setting));
+            return this;
+        }
+
+        public Builder bool(
+                Component key,
+                @Nullable Component tooltip,
+                Supplier<Boolean> getter,
+                Consumer<Boolean> setter
+        ) {
+            options.add(new ConfigOption.BooleanOption(key, tooltip, getter, setter));
+            return this;
+        }
+
+        public Builder intValue(Component key, @Nullable Component tooltip, Setting.Int setting, int min, int max) {
+            options.add(new ConfigOption.IntOption(key, tooltip, setting, min, max));
+            return this;
+        }
+
+        public Builder intValue(
+                Component key,
+                @Nullable Component tooltip,
+                IntSupplier getter,
+                IntConsumer setter,
+                int min,
+                int max
+        ) {
+            options.add(new ConfigOption.IntOption(key, tooltip, getter, setter, min, max));
+            return this;
+        }
+
+        public Builder longValue(Component key, @Nullable Component tooltip, Setting.Long setting, long min, long max) {
+            options.add(new ConfigOption.LongOption(key, tooltip, setting, min, max));
+            return this;
+        }
+
+        public Builder longValue(
+                Component key,
+                @Nullable Component tooltip,
+                LongSupplier getter,
+                LongConsumer setter,
+                long min,
+                long max
+        ) {
+            options.add(new ConfigOption.LongOption(key, tooltip, getter, setter, min, max));
+            return this;
+        }
+
+        public Builder floatValue(
+                Component key,
+                @Nullable Component tooltip,
+                Setting.Float setting,
+                float min,
+                float max
+        ) {
+            options.add(new ConfigOption.FloatOption(key, tooltip, setting, min, max));
+            return this;
+        }
+
+        public Builder floatValue(
+                Component key,
+                @Nullable Component tooltip,
+                Supplier<Float> getter,
+                Consumer<Float> setter,
+                float min,
+                float max
+        ) {
+            options.add(new ConfigOption.FloatOption(key, tooltip, getter, setter, min, max));
+            return this;
+        }
+
+        public Builder doubleValue(
+                Component key,
+                @Nullable Component tooltip,
+                Setting.Double setting,
+                double min,
+                double max
+        ) {
+            options.add(new ConfigOption.DoubleOption(key, tooltip, setting, min, max));
+            return this;
+        }
+
+        public Builder doubleValue(
+                Component key,
+                @Nullable Component tooltip,
+                DoubleSupplier getter,
+                DoubleConsumer setter,
+                double min,
+                double max
+        ) {
+            options.add(new ConfigOption.DoubleOption(key, tooltip, getter, setter, min, max));
+            return this;
+        }
+
+        public Screen build() {
+            VanillaConfigScreen screen = new VanillaConfigScreen(
+                    title,
+                    parent,
+                    List.copyOf(options),
+                    onSave,
+                    saveButtonLabel,
+                    unsavedWarning
+            );
+            screen.optionWidth = this.optionWidth;
+            screen.configuredColumns = this.columnsPerRow;
+            return screen;
+        }
+    }
+}

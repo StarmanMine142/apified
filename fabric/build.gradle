@@ -1,0 +1,65 @@
+plugins {
+    id "net.fabricmc.fabric-loom" version "${loom_version}"
+}
+
+base {
+    archivesName = "${mod_id}-${mod_version}-${minecraft_version}-fabric"
+}
+
+def resourceTargets = [
+        "version": mod_version,
+        "mod_id": mod_id,
+        "mod_name": mod_name,
+        "mod_description": mod_description,
+        "mod_license": mod_license,
+        "fabric_loader_version": fabric_loader_version,
+        "minecraft_version": minecraft_version,
+        "min_minecraft_version": min_minecraft_version,
+        "sources_link": sources_link,
+        "issues_link": issues_link,
+        "homepage_link": homepage_link,
+        "java_version": java_version,
+]
+
+sourceSets {
+    main {
+        java { srcDirs += "../common/src/main/java" }
+        resources { srcDirs += "../common/src/main/resources" }
+    }
+}
+
+processResources {
+    inputs.properties(resourceTargets)
+    filesMatching("fabric.mod.json") {
+        expand resourceTargets
+    }
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+    runs {
+        client {
+            programArgs "--username", "MegaTester"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    implementation "com.terraformersmc:modmenu:18.0.2"
+}
+
+tasks.withType(Jar).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

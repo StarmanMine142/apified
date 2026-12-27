@@ -1,0 +1,29 @@
+plugins {
+    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.2' apply false
+}
+
+subprojects {
+    apply plugin: "idea"
+    apply plugin: "java-library"
+
+    group = "${mod_group}"
+
+    repositories {
+        mavenCentral()
+        maven {url = "https://maven.terraformersmc.com/"}
+    }
+
+    tasks.withType(AbstractArchiveTask).configureEach {
+        destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = 25
+    }
+
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(25)
+        withSourcesJar()
+    }
+}

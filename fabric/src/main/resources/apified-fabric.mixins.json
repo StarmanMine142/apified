@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "starman.apified.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "starman.apified.mixin.client.modmenu.ApifiedMixinPlugin",
+  "client": [
+    "client.modmenu.FabricModMixin"
+  ]
+}
