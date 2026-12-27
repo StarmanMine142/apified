@@ -1,4 +1,5 @@
 plugins {
+    id 'maven-publish'
     id 'org.jetbrains.gradle.plugin.idea-ext' version '1.2' apply false
 }
 
@@ -25,5 +26,29 @@ subprojects {
     java {
         toolchain.languageVersion = JavaLanguageVersion.of(25)
         withSourcesJar()
+    }
+
+    plugins.withId('maven-publish') {
+        publishing {
+            publications.withType(MavenPublication).configureEach { pub ->
+                groupId = project.group
+                def loaderSuffix = project.name.contains('fabric') ? '-fabric'
+                        : project.name.contains('neoforge') ? '-neoforge'
+                        : "-${project.name}"
+                artifactId = "${mod_id}${loaderSuffix}"
+                version = mod_version
+            }
+
+            repositories {
+                maven {
+                    name = "GitHubPackages"
+                    url = uri("https://maven.pkg.github.com/StarmanMine142/apified")
+                    credentials {
+                        username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_USER")
+                        password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
+                    }
+                }
+            }
+        }
     }
 }

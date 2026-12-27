@@ -243,7 +243,7 @@ public class VanillaConfigScreen extends Screen {
         private int optionWidth = DEFAULT_OPTION_WIDTH;
         private int columnsPerRow = 1;
         private Component saveButtonLabel = Component.translatable("config.save");
-        private Component unsavedWarning = Component.translatable("config.unsaved_changes")
+        private Component unsavedWarning = Component.translatable("config.unsaved")
                 .withStyle(ChatFormatting.RED);
 
         public Builder(Component title) {
