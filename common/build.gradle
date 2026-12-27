@@ -14,10 +14,6 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 25
 }
 
-tasks.withType(AbstractArchiveTask).configureEach {
-    enabled = false
-}
-
 repositories {
     mavenCentral()
 }

@@ -22,6 +22,9 @@
 	"entrypoints": {
 		"main": [
 			"starman.apified.Apified"
+		],
+		"client": [
+			"starman.apified.ApifiedClient"
 		]
 	},
 	"depends": {

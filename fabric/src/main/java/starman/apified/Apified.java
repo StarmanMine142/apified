@@ -2,12 +2,16 @@ package starman.apified;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
+import starman.apified.api.rule_sync.RuleSyncPayload;
 import starman.apified.api.transform.EntityTransformManager;
 import starman.apified.impl.gamerule.GameRules;
+import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -15,6 +19,9 @@ public class Apified implements ModInitializer {
     @Override
     public void onInitialize() {
         GameRules.initialize();
+
+        PayloadTypeRegistry.clientboundPlay().register(RuleSyncPayload.TYPE, RuleSyncPayload.STREAM_CODEC);
+        RuleSyncBridgeRegistry.setSender(ServerPlayNetworking::send);
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             InteractionResult result = EntityTransformManager.tryTransform(entity, player, hand);

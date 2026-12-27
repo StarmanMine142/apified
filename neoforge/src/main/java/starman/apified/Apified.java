@@ -8,19 +8,38 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import starman.apified.api.rule_sync.ClientRuleState;
+import starman.apified.api.rule_sync.RuleSyncPayload;
 import starman.apified.api.transform.EntityTransformManager;
 import starman.apified.impl.gamerule.GameRules;
+import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
 import java.util.concurrent.CompletableFuture;
 
 @Mod(Constants.MOD_ID)
 public class Apified {
     public Apified(IEventBus modEventBus, ModContainer modContainer) {
+        RuleSyncBridgeRegistry.setSender(PacketDistributor::sendToPlayer);
+
         NeoForge.EVENT_BUS.addListener(this::onAddServerReloadListeners);
         modEventBus.addListener(this::onRegister);
+        modEventBus.addListener(this::onRegisterPayloads);
 
         Constants.LOGGER.info("Apified Initialized!");
+    }
+
+    private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(
+                RuleSyncPayload.TYPE,
+                RuleSyncPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() ->
+                        ClientRuleState.set(payload.ruleId(), payload.enabled()))
+        );
     }
 
     private void onRegister(RegisterEvent event) {

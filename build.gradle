@@ -27,7 +27,7 @@ subprojects {
         withSourcesJar()
     }
 
-    if (project.name in ["fabric", "neoforge"]) {
+    if (project.name in ["common", "fabric", "neoforge"]) {
         apply plugin: "maven-publish"
 
         publishing {

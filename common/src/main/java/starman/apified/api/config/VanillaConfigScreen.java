@@ -4,13 +4,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.*;
 
 @SuppressWarnings("unused")
@@ -29,6 +34,7 @@ public class VanillaConfigScreen extends Screen {
 
     private final @Nullable Screen parent;
     private final List<ConfigOption> options;
+    private final Map<ConfigOption, List<ConfigDependency>> optionDependencies;
     private final @Nullable Runnable onSave;
     private final Component saveButtonLabel;
     private final Component unsavedWarning;
@@ -43,6 +49,7 @@ public class VanillaConfigScreen extends Screen {
             Component title,
             @Nullable Screen parent,
             List<ConfigOption> options,
+            Map<ConfigOption, List<ConfigDependency>> optionDependencies,
             @Nullable Runnable onSave,
             Component saveButtonLabel,
             Component unsavedWarning
@@ -50,6 +57,7 @@ public class VanillaConfigScreen extends Screen {
         super(title);
         this.parent = parent;
         this.options = options;
+        this.optionDependencies = optionDependencies;
         this.onSave = onSave;
         this.saveButtonLabel = saveButtonLabel;
         this.unsavedWarning = unsavedWarning;
@@ -69,6 +77,30 @@ public class VanillaConfigScreen extends Screen {
             return 1;
         }
         return Math.min(3, cols);
+    }
+
+    private @Nullable Component resolveTooltip(ConfigOption option) {
+        Component base = option.tooltip();
+        List<ConfigDependency> deps = optionDependencies.get(option);
+        if (deps == null || deps.isEmpty()) {
+            return base;
+        }
+
+        MutableComponent result = base != null ? base.copy() : Component.empty();
+        for (ConfigDependency dep : deps) {
+            if (!result.getString().isEmpty()) {
+                result.append(Component.literal("\n\n"));
+            }
+            result.append(dep.toTooltipLine());
+        }
+        return result;
+    }
+
+    private void attachResolvedTooltip(ConfigOption option, AbstractWidget widget) {
+        Component resolved = resolveTooltip(option);
+        if (resolved != null) {
+            widget.setTooltip(Tooltip.create(resolved));
+        }
     }
 
     @Override
@@ -103,6 +135,7 @@ public class VanillaConfigScreen extends Screen {
                 int cellWidth = baseCellWidth + (col < remainder ? 1 : 0);
 
                 AbstractWidget widget = option.createWidget(x, y, cellWidth, OPTION_HEIGHT, this::markChanged);
+                attachResolvedTooltip(option, widget);
                 this.addRenderableWidget(widget);
 
                 if (col == cols - 1 || i == boolOptions.size() - 1) {
@@ -117,6 +150,7 @@ public class VanillaConfigScreen extends Screen {
         int numberX = centerX - optionWidth / 2;
         for (ConfigOption.NumberFieldOption option : numberOptions) {
             AbstractWidget widget = option.createWidget(numberX, y, optionWidth, OPTION_HEIGHT, this::markChanged);
+            attachResolvedTooltip(option, widget);
             this.addRenderableWidget(widget);
 
             int fieldWidth = Math.min(90, Math.max(50, optionWidth / 3));
@@ -238,6 +272,7 @@ public class VanillaConfigScreen extends Screen {
     public static final class Builder {
         private final Component title;
         private final List<ConfigOption> options = new ArrayList<>();
+        private final Map<ConfigOption, List<ConfigDependency>> optionDependencies = new IdentityHashMap<>();
         private @Nullable Screen parent;
         private @Nullable Runnable onSave;
         private int optionWidth = DEFAULT_OPTION_WIDTH;
@@ -288,6 +323,39 @@ public class VanillaConfigScreen extends Screen {
         public Builder unsavedWarningKey(String translationKey, Object... args) {
             this.unsavedWarning = Component.translatable(translationKey, args).withStyle(ChatFormatting.RED);
             return this;
+        }
+
+        public Builder dependsOn(ConfigDependency dependency) {
+            if (options.isEmpty()) {
+                throw new IllegalStateException("Cannot attach dependency before adding an option");
+            }
+            ConfigOption last = options.getLast();
+            optionDependencies.computeIfAbsent(last, k -> new ArrayList<>()).add(dependency);
+            return this;
+        }
+
+        public Builder dependsOnOption(String fieldOrOptionName) {
+            return dependsOn(ConfigDependency.option(fieldOrOptionName));
+        }
+
+        public Builder dependsOnOption(Component optionName) {
+            return dependsOn(ConfigDependency.option(optionName));
+        }
+
+        public Builder dependsOnOption(Setting<?> setting, String fieldName) {
+            return dependsOn(ConfigDependency.option(setting, fieldName));
+        }
+
+        public Builder dependsOnOption(boolean value, String fieldName) {
+            return dependsOn(ConfigDependency.option(value, fieldName));
+        }
+
+        public Builder dependsOnGameRule(String ruleId) {
+            return dependsOn(ConfigDependency.gameRule(ruleId));
+        }
+
+        public Builder dependsOnGameRule(Identifier ruleId) {
+            return dependsOn(ConfigDependency.gameRule(ruleId));
         }
 
         public Builder bool(Component key, @Nullable Component tooltip, Setting.Bool setting) {
@@ -397,10 +465,16 @@ public class VanillaConfigScreen extends Screen {
         }
 
         public Screen build() {
+            Map<ConfigOption, List<ConfigDependency>> copiedDeps = new IdentityHashMap<>();
+            for (Map.Entry<ConfigOption, List<ConfigDependency>> entry : optionDependencies.entrySet()) {
+                copiedDeps.put(entry.getKey(), List.copyOf(entry.getValue()));
+            }
+
             VanillaConfigScreen screen = new VanillaConfigScreen(
                     title,
                     parent,
                     List.copyOf(options),
+                    copiedDeps,
                     onSave,
                     saveButtonLabel,
                     unsavedWarning

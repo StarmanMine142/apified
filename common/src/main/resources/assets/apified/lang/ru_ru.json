@@ -1,9 +1,11 @@
 {
   "config.unsaved": "Пожалуйста, сохраните изменени",
   "config.save": "Сохранить и выйти",
+  "config.apified.depends_on.option": "Зависит от параметра «%s»",
+  "config.apified.depends_on.gamerule": "Зависит от игрового правила «%s»",
 
   "gamerule.apified.enable_entity_interacting": "Включить взаимодействие с сущностями",
-  "gamerule.apified.enable_entity_interacting.description": "Позволяет особенное, управляемое данными взаимодействия с сущностями.",
+  "gamerule.apified.enable_entity_interacting.description": "Позволяет особенное, управляемое данными взаимодействие с сущностями.",
 
   "modmenu.descriptionTranslation.apified": "Мой API.",
   "fml.menu.mods.info.description.apified": "Мой API.",

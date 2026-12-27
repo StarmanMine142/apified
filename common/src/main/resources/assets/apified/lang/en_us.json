@@ -1,6 +1,8 @@
 {
   "config.unsaved": "Please, save changes",
   "config.save": "Save and Quit",
+  "config.apified.depends_on.option": "Depends on option \"%s\"",
+  "config.apified.depends_on.gamerule": "Depends on the game rule \"%s\"",
 
   "gamerule.apified.enable_entity_interacting": "Enable Entity Interacting",
   "gamerule.apified.enable_entity_interacting.description": "Allows specific data-driven interacting with entities.",
