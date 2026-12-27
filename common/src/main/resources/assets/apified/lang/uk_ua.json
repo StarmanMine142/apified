@@ -2,6 +2,9 @@
   "config.unsaved": "Будь ласка, збережіть зміни",
   "config.save": "Зберегти та вийти",
 
+  "gamerule.apified.enable_entity_interacting": "Увімкнути взаємодію із сутностями",
+  "gamerule.apified.enable_entity_interacting.description": "Дозволяє особливу, керовану даними взаємодію із сутностями.",
+
   "modmenu.descriptionTranslation.apified": "Мій API.",
   "fml.menu.mods.info.description.apified": "Мій API.",
   "neoforge.screen.mods.info.description.apified": "Мій API."

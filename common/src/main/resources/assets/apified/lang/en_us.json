@@ -2,6 +2,9 @@
   "config.unsaved": "Please, save changes",
   "config.save": "Save and Quit",
 
+  "gamerule.apified.enable_entity_interacting": "Enable Entity Interacting",
+  "gamerule.apified.enable_entity_interacting.description": "Allows specific data-driven interacting with entities.",
+
   "modmenu.descriptionTranslation.apified": "My API.",
   "fml.menu.mods.info.description.apified": "My API.",
   "neoforge.screen.mods.info.description.apified": "My API."

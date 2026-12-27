@@ -1,6 +1,5 @@
 plugins {
-    id 'maven-publish'
-    id 'org.jetbrains.gradle.plugin.idea-ext' version '1.2' apply false
+    id "org.jetbrains.gradle.plugin.idea-ext" version "1.2" apply false
 }
 
 subprojects {
@@ -11,7 +10,7 @@ subprojects {
 
     repositories {
         mavenCentral()
-        maven {url = "https://maven.terraformersmc.com/"}
+        maven { url = "https://maven.terraformersmc.com/" }
     }
 
     tasks.withType(AbstractArchiveTask).configureEach {
@@ -28,12 +27,22 @@ subprojects {
         withSourcesJar()
     }
 
-    plugins.withId('maven-publish') {
+    if (project.name in ["fabric", "neoforge"]) {
+        apply plugin: "maven-publish"
+
         publishing {
+            publications {
+                if (findByName("mavenJava") == null) {
+                    register("mavenJava", MavenPublication) {
+                        from components.java
+                    }
+                }
+            }
+
             publications.withType(MavenPublication).configureEach { pub ->
                 groupId = project.group
-                def loaderSuffix = project.name.contains('fabric') ? '-fabric'
-                        : project.name.contains('neoforge') ? '-neoforge'
+                def loaderSuffix = project.name.contains("fabric") ? "-fabric"
+                        : project.name.contains("neoforge") ? "-neoforge"
                         : "-${project.name}"
                 artifactId = "${mod_id}${loaderSuffix}"
                 version = mod_version
