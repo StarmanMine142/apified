@@ -1,4 +1,4 @@
-package starman.apified.api.rule_sync;
+package starman.apified.api.network.rule_sync;
 
 import net.minecraft.resources.Identifier;
 

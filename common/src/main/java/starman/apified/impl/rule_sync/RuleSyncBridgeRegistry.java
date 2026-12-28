@@ -1,7 +1,7 @@
 package starman.apified.impl.rule_sync;
 
 import net.minecraft.server.level.ServerPlayer;
-import starman.apified.api.rule_sync.RuleSyncPayload;
+import starman.apified.api.network.rule_sync.RuleSyncPayload;
 
 import java.util.Objects;
 

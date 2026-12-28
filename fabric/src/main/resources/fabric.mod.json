@@ -25,6 +25,9 @@
 		],
 		"client": [
 			"starman.apified.ApifiedClient"
+		],
+		"modmenu": [
+			"starman.apified.test.ConfigIntegration"
 		]
 	},
 	"depends": {

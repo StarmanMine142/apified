@@ -1,4 +1,4 @@
-package starman.apified.impl.mixin.invoker;
+package starman.apified.impl.mixin.common.invoker;
 
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.serialization.Codec;

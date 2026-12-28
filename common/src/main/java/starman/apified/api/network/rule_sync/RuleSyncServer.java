@@ -1,4 +1,4 @@
-package starman.apified.api.rule_sync;
+package starman.apified.api.network.rule_sync;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.gamerules.GameRule;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
+@SuppressWarnings("unused")
 public final class RuleSyncServer {
     private RuleSyncServer() {}
 

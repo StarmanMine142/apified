@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.function.*;
 
 @SuppressWarnings("unused")
@@ -15,9 +16,20 @@ public sealed interface ConfigOption permits
         ConfigOption.BooleanOption,
         ConfigOption.NumberFieldOption {
 
+    record Range<T>(T min, T max) {
+        public Range {
+            Objects.requireNonNull(min, "min");
+            Objects.requireNonNull(max, "max");
+        }
+    }
+
     Component key();
 
     @Nullable Component tooltip();
+
+    default @Nullable Component defaultValueText() {
+        return null;
+    }
 
     AbstractWidget createWidget(int x, int y, int width, int height);
 
@@ -65,6 +77,11 @@ public sealed interface ConfigOption permits
         @Override
         public @Nullable Component tooltip() {
             return tooltip;
+        }
+
+        @Override
+        public Component defaultValueText() {
+            return Component.translatable(initialValue ? "options.on" : "options.off");
         }
 
         @Override
@@ -139,6 +156,11 @@ public sealed interface ConfigOption permits
             return tooltip;
         }
 
+        @Override
+        public Component defaultValueText() {
+            return Component.literal(initialText());
+        }
+
         protected abstract String initialText();
 
         protected abstract boolean tryParseAndStage(String text);
@@ -176,15 +198,14 @@ public sealed interface ConfigOption permits
     }
 
     final class IntOption extends NumberFieldOption {
-        private final IntSupplier getter;
         private final IntConsumer setter;
         private final int min;
         private final int max;
         private final int initialValue;
         private int value;
 
-        public IntOption(Component key, @Nullable Component tooltip, Setting.Int setting, int min, int max) {
-            this(key, tooltip, setting::get, setting::set, min, max);
+        public IntOption(Component key, @Nullable Component tooltip, Setting.Int setting, Range<Integer> range) {
+            this(key, tooltip, setting::get, setting::set, range);
         }
 
         public IntOption(
@@ -192,14 +213,13 @@ public sealed interface ConfigOption permits
                 @Nullable Component tooltip,
                 IntSupplier getter,
                 IntConsumer setter,
-                int min,
-                int max
+                Range<Integer> range
         ) {
             super(key, tooltip);
-            this.getter = getter;
+            Objects.requireNonNull(range, "range");
             this.setter = setter;
-            this.min = Math.min(min, max);
-            this.max = Math.max(min, max);
+            this.min = Math.min(range.min(), range.max());
+            this.max = Math.max(range.min(), range.max());
             this.value = clamp(getter.getAsInt());
             this.initialValue = this.value;
         }
@@ -247,15 +267,14 @@ public sealed interface ConfigOption permits
     }
 
     final class LongOption extends NumberFieldOption {
-        private final LongSupplier getter;
         private final LongConsumer setter;
         private final long min;
         private final long max;
         private final long initialValue;
         private long value;
 
-        public LongOption(Component key, @Nullable Component tooltip, Setting.Long setting, long min, long max) {
-            this(key, tooltip, setting::get, setting::set, min, max);
+        public LongOption(Component key, @Nullable Component tooltip, Setting.Long setting, Range<Long> range) {
+            this(key, tooltip, setting::get, setting::set, range);
         }
 
         public LongOption(
@@ -263,14 +282,13 @@ public sealed interface ConfigOption permits
                 @Nullable Component tooltip,
                 LongSupplier getter,
                 LongConsumer setter,
-                long min,
-                long max
+                Range<Long> range
         ) {
             super(key, tooltip);
-            this.getter = getter;
+            Objects.requireNonNull(range, "range");
             this.setter = setter;
-            this.min = Math.min(min, max);
-            this.max = Math.max(min, max);
+            this.min = Math.min(range.min(), range.max());
+            this.max = Math.max(range.min(), range.max());
             this.value = clamp(getter.getAsLong());
             this.initialValue = this.value;
         }
@@ -318,15 +336,14 @@ public sealed interface ConfigOption permits
     }
 
     final class FloatOption extends NumberFieldOption {
-        private final Supplier<Float> getter;
         private final Consumer<Float> setter;
         private final float min;
         private final float max;
         private final float initialValue;
         private float value;
 
-        public FloatOption(Component key, @Nullable Component tooltip, Setting.Float setting, float min, float max) {
-            this(key, tooltip, setting::get, setting::set, min, max);
+        public FloatOption(Component key, @Nullable Component tooltip, Setting.Float setting, Range<Float> range) {
+            this(key, tooltip, setting::get, setting::set, range);
         }
 
         public FloatOption(
@@ -334,14 +351,13 @@ public sealed interface ConfigOption permits
                 @Nullable Component tooltip,
                 Supplier<Float> getter,
                 Consumer<Float> setter,
-                float min,
-                float max
+                Range<Float> range
         ) {
             super(key, tooltip);
-            this.getter = getter;
+            Objects.requireNonNull(range, "range");
             this.setter = setter;
-            this.min = Math.min(min, max);
-            this.max = Math.max(min, max);
+            this.min = Math.min(range.min(), range.max());
+            this.max = Math.max(range.min(), range.max());
             this.value = clamp(getter.get());
             this.initialValue = this.value;
         }
@@ -389,15 +405,14 @@ public sealed interface ConfigOption permits
     }
 
     final class DoubleOption extends NumberFieldOption {
-        private final DoubleSupplier getter;
         private final DoubleConsumer setter;
         private final double min;
         private final double max;
         private final double initialValue;
         private double value;
 
-        public DoubleOption(Component key, @Nullable Component tooltip, Setting.Double setting, double min, double max) {
-            this(key, tooltip, setting::get, setting::set, min, max);
+        public DoubleOption(Component key, @Nullable Component tooltip, Setting.Double setting, Range<Double> range) {
+            this(key, tooltip, setting::get, setting::set, range);
         }
 
         public DoubleOption(
@@ -405,14 +420,13 @@ public sealed interface ConfigOption permits
                 @Nullable Component tooltip,
                 DoubleSupplier getter,
                 DoubleConsumer setter,
-                double min,
-                double max
+                Range<Double> range
         ) {
             super(key, tooltip);
-            this.getter = getter;
+            Objects.requireNonNull(range, "range");
             this.setter = setter;
-            this.min = Math.min(min, max);
-            this.max = Math.max(min, max);
+            this.min = Math.min(range.min(), range.max());
+            this.max = Math.max(range.min(), range.max());
             this.value = clamp(getter.getAsDouble());
             this.initialValue = this.value;
         }

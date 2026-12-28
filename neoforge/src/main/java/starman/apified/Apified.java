@@ -6,23 +6,29 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import starman.apified.api.rule_sync.ClientRuleState;
-import starman.apified.api.rule_sync.RuleSyncPayload;
+import starman.apified.api.network.rule_sync.ClientRuleState;
+import starman.apified.api.network.rule_sync.RuleSyncPayload;
 import starman.apified.api.transform.EntityTransformManager;
 import starman.apified.impl.gamerule.GameRules;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
+import starman.apified.test.ConfigIntegration;
 
 import java.util.concurrent.CompletableFuture;
 
 @Mod(Constants.MOD_ID)
 public class Apified {
     public Apified(IEventBus modEventBus, ModContainer modContainer) {
+        PlatformEnv.setClientCheck(() -> FMLEnvironment.getDist().isClient());
+        PlatformEnv.setDevCheck(() -> !FMLEnvironment.isProduction());
+
+        ConfigIntegration.register(modContainer);
         RuleSyncBridgeRegistry.setSender(PacketDistributor::sendToPlayer);
 
         NeoForge.EVENT_BUS.addListener(this::onAddServerReloadListeners);

@@ -38,6 +38,7 @@ public class VanillaConfigScreen extends Screen {
     private final @Nullable Runnable onSave;
     private final Component saveButtonLabel;
     private final Component unsavedWarning;
+    private final boolean unsaveWarn;
     private final List<RowLabel> rowLabels = new ArrayList<>();
 
     private int optionWidth = DEFAULT_OPTION_WIDTH;
@@ -52,7 +53,8 @@ public class VanillaConfigScreen extends Screen {
             Map<ConfigOption, List<ConfigDependency>> optionDependencies,
             @Nullable Runnable onSave,
             Component saveButtonLabel,
-            Component unsavedWarning
+            Component unsavedWarning,
+            boolean unsaveWarn
     ) {
         super(title);
         this.parent = parent;
@@ -61,10 +63,15 @@ public class VanillaConfigScreen extends Screen {
         this.onSave = onSave;
         this.saveButtonLabel = saveButtonLabel;
         this.unsavedWarning = unsavedWarning;
+        this.unsaveWarn = unsaveWarn;
     }
 
     public static Builder builder(Component title) {
         return new Builder(title);
+    }
+
+    public static <T> ConfigOption.Range<T> interval(T min, T max) {
+        return new ConfigOption.Range<>(min, max);
     }
 
     protected int columnsPerRow() {
@@ -79,25 +86,61 @@ public class VanillaConfigScreen extends Screen {
         return Math.min(3, cols);
     }
 
-    private @Nullable Component resolveTooltip(ConfigOption option) {
+    private @Nullable Component resolveTooltip(ConfigOption option, boolean prependFullTitle) {
         Component base = option.tooltip();
         List<ConfigDependency> deps = optionDependencies.get(option);
-        if (deps == null || deps.isEmpty()) {
-            return base;
+        Component defaultVal = option.defaultValueText();
+
+        boolean hasDeps = deps != null && !deps.isEmpty();
+        if (!prependFullTitle && base == null && !hasDeps && defaultVal == null) {
+            return null;
         }
 
-        MutableComponent result = base != null ? base.copy() : Component.empty();
-        for (ConfigDependency dep : deps) {
-            if (!result.getString().isEmpty()) {
-                result.append(Component.literal("\n\n"));
+        MutableComponent result = Component.empty();
+        boolean hasContent = false;
+
+        if (prependFullTitle) {
+            result.append(option.key().copy().withStyle(ChatFormatting.BOLD));
+            hasContent = true;
+        }
+
+        if (base != null) {
+            if (hasContent) {
+                result.append(Component.literal("\n"));
             }
-            result.append(dep.toTooltipLine());
+            result.append(base);
+            hasContent = true;
+        }
+
+        if (defaultVal != null) {
+            if (hasContent) {
+                result.append(Component.literal("\n"));
+            }
+            result.append(
+                    Component.translatable("editGamerule.default", defaultVal)
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            hasContent = true;
+        }
+
+        if (hasDeps) {
+            for (ConfigDependency dep : deps) {
+                if (hasContent) {
+                    result.append(Component.literal("\n\n"));
+                }
+                result.append(dep.toTooltipLine());
+                hasContent = true;
+            }
         }
         return result;
     }
 
     private void attachResolvedTooltip(ConfigOption option, AbstractWidget widget) {
-        Component resolved = resolveTooltip(option);
+        attachResolvedTooltip(option, widget, false);
+    }
+
+    private void attachResolvedTooltip(ConfigOption option, AbstractWidget widget, boolean prependFullTitle) {
+        Component resolved = resolveTooltip(option, prependFullTitle);
         if (resolved != null) {
             widget.setTooltip(Tooltip.create(resolved));
         }
@@ -149,16 +192,17 @@ public class VanillaConfigScreen extends Screen {
 
         int numberX = centerX - optionWidth / 2;
         for (ConfigOption.NumberFieldOption option : numberOptions) {
-            AbstractWidget widget = option.createWidget(numberX, y, optionWidth, OPTION_HEIGHT, this::markChanged);
-            attachResolvedTooltip(option, widget);
-            this.addRenderableWidget(widget);
-
             int fieldWidth = Math.min(90, Math.max(50, optionWidth / 3));
             int labelX = numberX + LABEL_PADDING_X;
             int labelY = y + (OPTION_HEIGHT - 8) / 2;
             int maxLabelWidth = Math.max(0, optionWidth - fieldWidth - LABEL_PADDING_X - LABEL_FIELD_GAP);
 
+            boolean truncated = this.font.width(option.key()) > maxLabelWidth;
             Component labelText = ellipsize(option.key(), maxLabelWidth);
+
+            AbstractWidget widget = option.createWidget(numberX, y, optionWidth, OPTION_HEIGHT, this::markChanged);
+            attachResolvedTooltip(option, widget, truncated);
+            this.addRenderableWidget(widget);
 
             rowLabels.add(new RowLabel(
                     labelText,
@@ -247,11 +291,11 @@ public class VanillaConfigScreen extends Screen {
     @Override
     public void onClose() {
         boolean dirty = hasUnsavedChanges || options.stream().anyMatch(ConfigOption::isDirty);
-        if (dirty && !this.showWarning) {
-            this.showWarning = true;
-            return;
-        }
         if (dirty) {
+            if (this.unsaveWarn && !this.showWarning) {
+                this.showWarning = true;
+                return;
+            }
             for (ConfigOption option : options) {
                 option.revert();
             }
@@ -280,6 +324,7 @@ public class VanillaConfigScreen extends Screen {
         private Component saveButtonLabel = Component.translatable("config.save");
         private Component unsavedWarning = Component.translatable("config.unsaved")
                 .withStyle(ChatFormatting.RED);
+        private boolean unsaveWarn = true;
 
         public Builder(Component title) {
             this.title = title;
@@ -322,6 +367,11 @@ public class VanillaConfigScreen extends Screen {
 
         public Builder unsavedWarningKey(String translationKey, Object... args) {
             this.unsavedWarning = Component.translatable(translationKey, args).withStyle(ChatFormatting.RED);
+            return this;
+        }
+
+        public Builder unsaveWarn(boolean unsaveWarn) {
+            this.unsaveWarn = unsaveWarn;
             return this;
         }
 
@@ -384,8 +434,8 @@ public class VanillaConfigScreen extends Screen {
             return this;
         }
 
-        public Builder intValue(Component key, @Nullable Component tooltip, Setting.Int setting, int min, int max) {
-            options.add(new ConfigOption.IntOption(key, tooltip, setting, min, max));
+        public Builder intValue(Component key, @Nullable Component tooltip, Setting.Int setting, ConfigOption.Range<Integer> range) {
+            options.add(new ConfigOption.IntOption(key, tooltip, setting, range));
             return this;
         }
 
@@ -394,15 +444,14 @@ public class VanillaConfigScreen extends Screen {
                 @Nullable Component tooltip,
                 IntSupplier getter,
                 IntConsumer setter,
-                int min,
-                int max
+                ConfigOption.Range<Integer> range
         ) {
-            options.add(new ConfigOption.IntOption(key, tooltip, getter, setter, min, max));
+            options.add(new ConfigOption.IntOption(key, tooltip, getter, setter, range));
             return this;
         }
 
-        public Builder longValue(Component key, @Nullable Component tooltip, Setting.Long setting, long min, long max) {
-            options.add(new ConfigOption.LongOption(key, tooltip, setting, min, max));
+        public Builder longValue(Component key, @Nullable Component tooltip, Setting.Long setting, ConfigOption.Range<Long> range) {
+            options.add(new ConfigOption.LongOption(key, tooltip, setting, range));
             return this;
         }
 
@@ -411,10 +460,9 @@ public class VanillaConfigScreen extends Screen {
                 @Nullable Component tooltip,
                 LongSupplier getter,
                 LongConsumer setter,
-                long min,
-                long max
+                ConfigOption.Range<Long> range
         ) {
-            options.add(new ConfigOption.LongOption(key, tooltip, getter, setter, min, max));
+            options.add(new ConfigOption.LongOption(key, tooltip, getter, setter, range));
             return this;
         }
 
@@ -422,10 +470,9 @@ public class VanillaConfigScreen extends Screen {
                 Component key,
                 @Nullable Component tooltip,
                 Setting.Float setting,
-                float min,
-                float max
+                ConfigOption.Range<Float> range
         ) {
-            options.add(new ConfigOption.FloatOption(key, tooltip, setting, min, max));
+            options.add(new ConfigOption.FloatOption(key, tooltip, setting, range));
             return this;
         }
 
@@ -434,10 +481,9 @@ public class VanillaConfigScreen extends Screen {
                 @Nullable Component tooltip,
                 Supplier<Float> getter,
                 Consumer<Float> setter,
-                float min,
-                float max
+                ConfigOption.Range<Float> range
         ) {
-            options.add(new ConfigOption.FloatOption(key, tooltip, getter, setter, min, max));
+            options.add(new ConfigOption.FloatOption(key, tooltip, getter, setter, range));
             return this;
         }
 
@@ -445,10 +491,9 @@ public class VanillaConfigScreen extends Screen {
                 Component key,
                 @Nullable Component tooltip,
                 Setting.Double setting,
-                double min,
-                double max
+                ConfigOption.Range<Double> range
         ) {
-            options.add(new ConfigOption.DoubleOption(key, tooltip, setting, min, max));
+            options.add(new ConfigOption.DoubleOption(key, tooltip, setting, range));
             return this;
         }
 
@@ -457,10 +502,9 @@ public class VanillaConfigScreen extends Screen {
                 @Nullable Component tooltip,
                 DoubleSupplier getter,
                 DoubleConsumer setter,
-                double min,
-                double max
+                ConfigOption.Range<Double> range
         ) {
-            options.add(new ConfigOption.DoubleOption(key, tooltip, getter, setter, min, max));
+            options.add(new ConfigOption.DoubleOption(key, tooltip, getter, setter, range));
             return this;
         }
 
@@ -477,7 +521,8 @@ public class VanillaConfigScreen extends Screen {
                     copiedDeps,
                     onSave,
                     saveButtonLabel,
-                    unsavedWarning
+                    unsavedWarning,
+                    unsaveWarn
             );
             screen.optionWidth = this.optionWidth;
             screen.configuredColumns = this.columnsPerRow;

@@ -3,8 +3,8 @@ package starman.apified;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import starman.apified.api.rule_sync.ClientRuleState;
-import starman.apified.api.rule_sync.RuleSyncPayload;
+import starman.apified.api.network.rule_sync.ClientRuleState;
+import starman.apified.api.network.rule_sync.RuleSyncPayload;
 
 public class ApifiedClient implements ClientModInitializer {
     @Override
@@ -17,5 +17,7 @@ public class ApifiedClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(ClientRuleState::clearAll));
+
+        Constants.LOGGER.info("Apified Client Initialized!");
     }
 }

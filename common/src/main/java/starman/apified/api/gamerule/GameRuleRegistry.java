@@ -7,7 +7,7 @@ import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
 import net.minecraft.world.level.gamerules.GameRuleType;
 import net.minecraft.world.level.gamerules.GameRules;
-import starman.apified.impl.mixin.invoker.GameRulesInvoker;
+import starman.apified.impl.mixin.common.invoker.GameRulesInvoker;
 
 import java.util.function.ToIntFunction;
 
