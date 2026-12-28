@@ -44,8 +44,8 @@ subprojects {
                 def loaderSuffix = project.name.contains("fabric") ? "-fabric"
                         : project.name.contains("neoforge") ? "-neoforge"
                         : "-${project.name}"
-                artifactId = "${mod_id}${loaderSuffix}"
-                version = mod_version
+                artifactId = "${mod_id}"
+                version = "${mod_version}${loaderSuffix}"
             }
 
             repositories {

@@ -1,4 +1,4 @@
-package starman.apified.api.config;
+package starman.apified.api.config.screen;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;

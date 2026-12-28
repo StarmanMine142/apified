@@ -6,10 +6,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
-import starman.apified.api.config.Setting;
-import starman.apified.api.config.VanillaConfigScreen;
+import starman.apified.api.config.screen.Setting;
+import starman.apified.api.config.screen.VanillaConfigScreen;
 
-import static starman.apified.api.config.VanillaConfigScreen.interval;
+import static starman.apified.api.config.screen.VanillaConfigScreen.interval;
 
 public final class ConfigTestScreens {
     private static final Setting.Bool BOOL_1 = Setting.ofBool(true);

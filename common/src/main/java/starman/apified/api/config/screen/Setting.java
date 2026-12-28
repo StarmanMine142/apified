@@ -1,4 +1,4 @@
-package starman.apified.api.config;
+package starman.apified.api.config.screen;
 
 @SuppressWarnings("unused")
 public sealed class Setting<T> permits

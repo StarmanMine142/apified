@@ -3,7 +3,7 @@ package starman.apified.api.network.bridge;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 @SuppressWarnings("unused")
-public class ClientNetworkUtil {
+public final class ClientNetworkUtil {
     public interface Bridge {
         void send(CustomPacketPayload payload);
     }

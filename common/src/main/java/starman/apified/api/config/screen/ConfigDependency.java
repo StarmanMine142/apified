@@ -1,4 +1,4 @@
-package starman.apified.api.config;
+package starman.apified.api.config.screen;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
