@@ -2,27 +2,44 @@ package starman.apified.api.network.bridge;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
+import java.util.Objects;
+
 @SuppressWarnings("unused")
 public final class ClientNetworkUtil {
-    public interface Bridge {
+    @FunctionalInterface
+    public interface ClientBridge {
         void send(CustomPacketPayload payload);
     }
 
-    private static Bridge bridge;
+    private static volatile ClientBridge bridge;
 
     private ClientNetworkUtil() {}
 
-    public static void setBridge(Bridge b) {
+    public static void setBridge(ClientBridge clientBridge) {
+        Objects.requireNonNull(clientBridge, "clientBridge");
         if (bridge != null) {
-            throw new IllegalStateException("Bridge already set");
+            throw new IllegalStateException("Client network bridge already set");
         }
-        bridge = b;
+        bridge = clientBridge;
+    }
+
+    public static boolean isAvailable() {
+        return bridge != null;
     }
 
     public static void send(CustomPacketPayload payload) {
-        if (bridge == null) {
-            throw new IllegalStateException("Network bridge is not initialized");
+        Objects.requireNonNull(payload, "payload");
+        ClientBridge current = bridge;
+        if (current == null) {
+            throw new IllegalStateException("Client network bridge is not initialized");
         }
-        bridge.send(payload);
+        current.send(payload);
+    }
+
+    public static void trySend(CustomPacketPayload payload) {
+        ClientBridge current = bridge;
+        if (current != null && payload != null) {
+            current.send(payload);
+        }
     }
 }

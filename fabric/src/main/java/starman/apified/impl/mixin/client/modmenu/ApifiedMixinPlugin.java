@@ -1,4 +1,4 @@
-package starman.apified.mixin.client.modmenu;
+package starman.apified.impl.mixin.client.modmenu;
 
 import net.fabricmc.loader.api.FabricLoader;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;

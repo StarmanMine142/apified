@@ -1,4 +1,4 @@
-package starman.apified.mixin.client.modmenu;
+package starman.apified.impl.mixin.client.modmenu;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.terraformersmc.modmenu.util.mod.fabric.FabricMod;
