@@ -35,5 +35,12 @@
 		"minecraft": ">=${min_minecraft_version}",
 		"java": ">=${java_version}",
 		"fabric-api": "*"
+	},
+	"custom": {
+		"modmenu": {
+			"badges": [
+				"library"
+			]
+		}
 	}
 }
