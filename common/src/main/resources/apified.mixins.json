@@ -8,6 +8,7 @@
     "common.invoker.GameRulesInvoker"
   ],
   "client": [
+    "client.AbstractContainerScreenMixin",
     "client.AbstractGameRulesScreenMixin"
   ]
 }
