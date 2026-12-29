@@ -1,21 +1,27 @@
 package starman.apified;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import starman.apified.api.event.ContainerMouseClickRegistration;
+import starman.apified.api.event.ItemTooltipRegistration;
 import starman.apified.api.keymapping.KeyMappingRegistry;
+import starman.apified.api.misc.Access;
 import starman.apified.api.network.bridge.ClientNetworkUtil;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @EventBusSubscriber(modid = ApifiedCommon.MOD_ID, value = Dist.CLIENT)
-public class ApifiedClient {
+public final class ApifiedClient {
     private static final List<KeyMapping> PENDING_MAPPINGS = new CopyOnWriteArrayList<>();
     private static volatile RegisterKeyMappingsEvent activeEvent;
 
@@ -55,5 +61,35 @@ public class ApifiedClient {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ApifiedClientCommon.onClientDisconnect();
+    }
+
+    @SubscribeEvent
+    public static void onTooltip(ItemTooltipEvent event) {
+        ItemTooltipRegistration.fire(
+                event.getItemStack(),
+                event.getContext(),
+                event.getFlags(),
+                event.getToolTip()
+        );
+    }
+
+    @SubscribeEvent
+    public static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> containerScreen)) {
+            return;
+        }
+
+        boolean consumed = ContainerMouseClickRegistration.fire(
+                containerScreen,
+                event.getMouseX(),
+                event.getMouseY(),
+                event.getButton(),
+                event.getMouseButtonEvent().hasShiftDown(),
+                Access.ContainerScreen.getLeftPos(containerScreen),
+                Access.ContainerScreen.getTopPos(containerScreen)
+        );
+        if (consumed) {
+            event.setCanceled(true);
+        }
     }
 }

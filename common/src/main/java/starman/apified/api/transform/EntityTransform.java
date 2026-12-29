@@ -29,7 +29,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import starman.apified.impl.gamerule.GameRules;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -204,15 +203,8 @@ public final class EntityTransform {
         return registry.get(ResourceKey.create(registryKey, id)).map(Holder.Reference::value).orElse(null);
     }
 
-    private static boolean isVehicleInteractingEnabled(ServerLevel level) {
-        if (GameRules.ENABLE_ENTITY_INTERACTING == null) {
-            return true;
-        }
-        return level.getGameRules().get(GameRules.ENABLE_ENTITY_INTERACTING);
-    }
-
     public static InteractionResult tryTransform(Entity target, Player player, InteractionHand hand) {
-        if (target.level() instanceof ServerLevel serverLevel && !isVehicleInteractingEnabled(serverLevel)) {
+        if (target.level() instanceof ServerLevel serverLevel) {
             return InteractionResult.PASS;
         }
 

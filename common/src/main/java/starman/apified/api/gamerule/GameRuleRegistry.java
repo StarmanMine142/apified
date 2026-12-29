@@ -9,11 +9,40 @@ import net.minecraft.world.level.gamerules.GameRuleType;
 import net.minecraft.world.level.gamerules.GameRules;
 import starman.apified.impl.mixin.common.invoker.GameRulesInvoker;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.ToIntFunction;
 
 @SuppressWarnings("unused")
 public final class GameRuleRegistry {
+    private static final List<Runnable> INITIALIZERS = new CopyOnWriteArrayList<>();
+    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+
     private GameRuleRegistry() {}
+
+    @FunctionalInterface
+    public interface Initializer {
+        void initialize();
+    }
+
+    public static void registerInitializer(Initializer initializer) {
+        Objects.requireNonNull(initializer, "initializer");
+        INITIALIZERS.add(initializer::initialize);
+        if (INITIALIZED.get()) {
+            initializer.initialize();
+        }
+    }
+
+    public static void fire() {
+        if (!INITIALIZED.compareAndSet(false, true)) {
+            return;
+        }
+        for (Runnable initializer : INITIALIZERS) {
+            initializer.run();
+        }
+    }
 
     public static GameRule<Boolean> registerBoolean(
             String id,

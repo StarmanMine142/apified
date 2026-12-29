@@ -4,9 +4,6 @@
   "config.apified.depends_on.option": "Залежить від параметра «%s»",
   "config.apified.depends_on.gamerule": "Залежить від ігрового правила «%s»",
 
-  "gamerule.apified.enable_entity_interacting": "Увімкнути взаємодію із сутностями",
-  "gamerule.apified.enable_entity_interacting.description": "Дозволяє особливу, керовану даними взаємодію із сутностями.",
-
   "modmenu.descriptionTranslation.apified": "Мій API.",
   "fml.menu.mods.info.description.apified": "Мій API.",
   "neoforge.screen.mods.info.description.apified": "Мій API."

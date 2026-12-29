@@ -1,6 +1,8 @@
 package starman.apified;
 
+import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -10,6 +12,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -17,22 +20,37 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import starman.apified.api.command.CommandRegistration;
 import starman.apified.api.event.UseOnBlockCallback;
 import starman.apified.api.event.UseOnEntityCallback;
+import starman.apified.api.gamerule.GameRuleRegistry;
+import starman.apified.api.network.NetworkRegistry;
 import starman.apified.api.network.bridge.ServerNetworkUtil;
 import starman.apified.api.network.rule_sync.ClientRuleState;
 import starman.apified.api.network.rule_sync.RuleSyncPayload;
 import starman.apified.impl.config.ConfigImpl;
-import starman.apified.impl.gamerule.GameRules;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 @Mod(ApifiedCommon.MOD_ID)
-public class Apified {
+public final class Apified {
+    private static final Set<CustomPacketPayload.Type<?>> REGISTERED_SERVER = ConcurrentHashMap.newKeySet();
+    private static final Set<CustomPacketPayload.Type<?>> REGISTERED_CLIENT = ConcurrentHashMap.newKeySet();
+
     public Apified(IEventBus modEventBus) {
         ServerNetworkUtil.setBridge(PacketDistributor::sendToPlayer);
         RuleSyncBridgeRegistry.setSender(PacketDistributor::sendToPlayer);
 
         ApifiedCommon.onInitialize();
+
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
+                CommandRegistration.fire(
+                        event.getDispatcher(),
+                        event.getBuildContext(),
+                        event.getCommandSelection() == Commands.CommandSelection.DEDICATED
+                ));
 
         if (FMLEnvironment.getDist().isClient()) {
             modEventBus.addListener(this::onClientSetup);
@@ -62,12 +80,45 @@ public class Apified {
                 (payload, context) -> context.enqueueWork(() ->
                         ClientRuleState.set(payload.ruleId(), payload.enabled()))
         );
+
+        NetworkRegistry.setServerRegistrar(new NetworkRegistry.ServerRegistrar() {
+            @Override
+            public <T extends CustomPacketPayload> void register(NetworkRegistry.ServerEntry<T> entry) {
+                registerPlayToServer(registrar, entry);
+            }
+        });
+        NetworkRegistry.setClientRegistrar(new NetworkRegistry.ClientRegistrar() {
+            @Override
+            public <T extends CustomPacketPayload> void register(NetworkRegistry.ClientEntry<T> entry) {
+                registerPlayToClient(registrar, entry);
+            }
+        });
     }
 
-    private void onRegister(RegisterEvent event) {
-        if (event.getRegistryKey().equals(Registries.GAME_RULE)) {
-            GameRules.initialize();
+    private static <T extends CustomPacketPayload> void registerPlayToServer(
+            PayloadRegistrar registrar,
+            NetworkRegistry.ServerEntry<T> entry
+    ) {
+        if (!REGISTERED_SERVER.add(entry.type())) {
+            return;
         }
+        registrar.playToServer(entry.type(), entry.codec(), (payload, context) ->
+                context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        entry.handler().handle(player, payload);
+                    }
+                }));
+    }
+
+    private static <T extends CustomPacketPayload> void registerPlayToClient(
+            PayloadRegistrar registrar,
+            NetworkRegistry.ClientEntry<T> entry
+    ) {
+        if (!REGISTERED_CLIENT.add(entry.type())) {
+            return;
+        }
+        registrar.playToClient(entry.type(), entry.codec(), (payload, context) ->
+                context.enqueueWork(() -> entry.handler().handle(payload)));
     }
 
     private void onAddServerReloadListeners(AddServerReloadListenersEvent event) {
@@ -123,6 +174,12 @@ public class Apified {
         if (result != InteractionResult.PASS) {
             event.setCanceled(true);
             event.setCancellationResult(result);
+        }
+    }
+
+    public void onRegister(RegisterEvent event) {
+        if (event.getRegistryKey().equals(Registries.GAME_RULE)) {
+            GameRuleRegistry.fire();
         }
     }
 }
