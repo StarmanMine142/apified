@@ -10,7 +10,6 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import starman.apified.api.keymapping.KeyMappingRegistry;
 import starman.apified.api.network.bridge.ClientNetworkUtil;
-import starman.apified.api.network.rule_sync.ClientRuleState;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -23,7 +22,8 @@ public class ApifiedClient {
     private ApifiedClient() {}
 
     @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
+    public static void onInitializeClient(FMLClientSetupEvent event) {
+        ApifiedClientCommon.onInitializeClient();
         event.enqueueWork(() -> {
             if (!ClientNetworkUtil.isAvailable()) {
                 ClientNetworkUtil.setBridge(ClientPacketDistributor::sendToServer);
@@ -39,6 +39,8 @@ public class ApifiedClient {
                 });
             }
         });
+
+        Constants.LOGGER.info("Apified Client Initialized!");
     }
 
     @SubscribeEvent
@@ -52,6 +54,6 @@ public class ApifiedClient {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientRuleState.clearAll();
+        ApifiedClientCommon.onClientDisconnect();
     }
 }
