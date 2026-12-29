@@ -14,7 +14,7 @@ import starman.apified.api.network.bridge.ClientNetworkUtil;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-@EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = ApifiedCommon.MOD_ID, value = Dist.CLIENT)
 public class ApifiedClient {
     private static final List<KeyMapping> PENDING_MAPPINGS = new CopyOnWriteArrayList<>();
     private static volatile RegisterKeyMappingsEvent activeEvent;
@@ -40,7 +40,7 @@ public class ApifiedClient {
             }
         });
 
-        Constants.LOGGER.info("Apified Client Initialized!");
+        ApifiedCommon.LOGGER.info("Apified Client Initialized!");
     }
 
     @SubscribeEvent

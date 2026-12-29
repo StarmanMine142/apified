@@ -14,7 +14,7 @@ public class ApifiedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if ("starman.apified.mixin.client.modmenu.FabricModMixin".equals(mixinClassName)) {
+        if ("starman.apified.impl.mixin.client.modmenu.FabricModMixin".equals(mixinClassName)) {
             return modMenuLoaded;
         }
         return true;

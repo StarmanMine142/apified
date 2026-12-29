@@ -9,7 +9,7 @@ public final class ApifiedClientCommon {
     private ApifiedClientCommon() {}
 
     public static void onInitializeClient() {
-        ConfigIntegration.registerDevOnly(Constants.MOD_ID, ConfigTestScreens::createHubScreen);
+        ConfigIntegration.registerDevOnly(ApifiedCommon.MOD_ID, ConfigTestScreens::createHubScreen);
     }
 
     public static void onRuleSyncPayload(RuleSyncPayload payload) {

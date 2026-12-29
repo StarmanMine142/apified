@@ -8,8 +8,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import starman.apified.api.entity.LivingEntityDeathCallback;
-import starman.apified.api.entity.LivingEntityHurtCallback;
+import starman.apified.api.event.LivingEntityDeathCallback;
+import starman.apified.api.event.LivingEntityHealCallback;
+import starman.apified.api.event.LivingEntityHurtCallback;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -24,6 +25,15 @@ public abstract class LivingEntityMixin {
         LivingEntity living = (LivingEntity) (Object) this;
         if (!LivingEntityHurtCallback.allowDamage(living, level, source, amount)) {
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "heal", at = @At("HEAD"), cancellable = true)
+    private void apified$onHeal(float amount, CallbackInfo ci) {
+        LivingEntity living = (LivingEntity) (Object) this;
+        if (living.level() instanceof ServerLevel serverLevel
+                && !LivingEntityHealCallback.allowHeal(living, serverLevel, amount)) {
+            ci.cancel();
         }
     }
 

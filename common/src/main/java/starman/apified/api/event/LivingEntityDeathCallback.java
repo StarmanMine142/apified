@@ -1,4 +1,4 @@
-package starman.apified.api.entity;
+package starman.apified.api.event;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;

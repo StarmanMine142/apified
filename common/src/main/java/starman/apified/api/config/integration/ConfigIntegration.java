@@ -2,11 +2,11 @@ package starman.apified.api.config.integration;
 
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.Nullable;
+import starman.apified.api.platform.Platform;
 
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BooleanSupplier;
 
 @SuppressWarnings("unused")
 public final class ConfigIntegration {
@@ -37,8 +37,8 @@ public final class ConfigIntegration {
         );
     }
 
-    public static Map<String, ScreenFactory> factories(BooleanSupplier isDevEnvironment) {
-        boolean isDev = isDevEnvironment.getAsBoolean();
+    public static Map<String, ScreenFactory> factories() {
+        boolean isDev = Platform.isDevelopmentEnvironment();
         Map<String, ScreenFactory> result = new ConcurrentHashMap<>();
         ENTRIES.forEach((modId, entry) -> {
             if (!entry.devOnly() || isDev) result.put(modId, entry.factory());
@@ -47,9 +47,9 @@ public final class ConfigIntegration {
     }
 
     @Nullable
-    public static Screen create(String modId, Screen parent, BooleanSupplier isDevEnvironment) {
+    public static Screen create(String modId, Screen parent) {
         Entry entry = ENTRIES.get(modId);
-        if (entry == null || (entry.devOnly() && !isDevEnvironment.getAsBoolean())) return null;
+        if (entry == null || (entry.devOnly() && !Platform.isDevelopmentEnvironment())) return null;
         return entry.factory().create(parent);
     }
 }

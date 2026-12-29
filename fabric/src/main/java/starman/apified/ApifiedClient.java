@@ -24,6 +24,6 @@ public class ApifiedClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 client.execute(ApifiedClientCommon::onClientDisconnect));
 
-        Constants.LOGGER.info("Apified Client Initialized!");
+        ApifiedCommon.LOGGER.info("Apified Client Initialized!");
     }
 }

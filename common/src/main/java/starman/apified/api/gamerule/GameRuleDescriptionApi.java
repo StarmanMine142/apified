@@ -2,7 +2,7 @@ package starman.apified.api.gamerule;
 
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.gamerules.GameRule;
-import starman.apified.PlatformEnv;
+import starman.apified.api.platform.Platform;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,7 +17,7 @@ public final class GameRuleDescriptionApi {
     private GameRuleDescriptionApi() {}
 
     public static void registerClient(GameRule<?> rule, Supplier<UnaryOperator<MutableComponent>> formatterSupplier) {
-        if (!PlatformEnv.isClient()) {
+        if (!Platform.isClient()) {
             return;
         }
         String key = resolveDescriptionKey(rule);

@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,16 +21,15 @@ import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import starman.apified.impl.gamerule.GameRules;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -37,13 +37,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public final class EntityTransformManager {
-
+public final class BlockTransform {
     private static final Gson GSON = new Gson();
-    private static final String FILE_PATH = "transform/entities.json";
+    private static final String FILE_PATH = "transform/blocks.json";
     private static final List<TransformRule> RULES = new ArrayList<>();
 
-    private EntityTransformManager() {}
+    private BlockTransform() {}
 
     public record ItemMatcher(@Nullable TagKey<Item> tag, @Nullable Item item) {
         public boolean matches(ItemStack stack) {
@@ -52,34 +51,30 @@ public final class EntityTransformManager {
         }
     }
 
-    public record EntityMatcher(@Nullable TagKey<EntityType<?>> tag, @Nullable EntityType<?> type) {
-        public boolean matches(Entity entity) {
+    public record BlockMatcher(@Nullable TagKey<Block> tag, @Nullable Block block) {
+        public boolean matches(BlockState state, ServerLevel level) {
             if (tag != null) {
-                return entity.level().registryAccess()
-                        .lookup(Registries.ENTITY_TYPE)
+                return level.registryAccess()
+                        .lookup(Registries.BLOCK)
                         .flatMap(lookup -> lookup.get(tag))
-                        .map(named -> named.stream().anyMatch(h -> h.value() == entity.getType()))
+                        .map(named -> named.stream().anyMatch(h -> h.value() == state.getBlock()))
                         .orElse(false);
             }
-            return type != null && entity.getType() == type;
+            return block != null && state.is(block);
         }
     }
 
     public record TransformRule(
             ItemMatcher item,
-            EntityMatcher oldEntity,
-            EntityType<?> newEntity,
+            BlockMatcher oldBlock,
+            Block newBlock,
             @Nullable Item dropped,
             @Nullable SoundEvent sound,
-            boolean shift,
-            int damage,
-            boolean stillRide,
-            @Nullable Integer maxStillRiders
+            int damage
     ) {
-        public boolean matches(Entity target, Player player, ItemStack stack) {
-            if (shift && !player.isSecondaryUseActive()) return false;
-            if (target.getType() == newEntity) return false;
-            return oldEntity.matches(target) && item.matches(stack);
+        public boolean matches(BlockState state, ServerLevel level, ItemStack stack) {
+            if (state.is(newBlock)) return false;
+            return oldBlock.matches(state, level) && item.matches(stack);
         }
     }
 
@@ -110,14 +105,14 @@ public final class EntityTransformManager {
 
     @Nullable
     private static TransformRule parseRule(JsonObject obj) {
-        if (!hasString(obj, "item") || !hasString(obj, "old_entity") || !hasString(obj, "new_entity")) {
+        if (!hasString(obj, "item") || !hasString(obj, "old_block") || !hasString(obj, "new_block")) {
             return null;
         }
 
         ItemMatcher item = parseItemMatcher(obj.get("item").getAsString());
-        EntityMatcher oldEntity = parseEntityMatcher(obj.get("old_entity").getAsString());
-        EntityType<?> newEntity = resolve(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE, obj.get("new_entity").getAsString());
-        if (item == null || oldEntity == null || newEntity == null) return null;
+        BlockMatcher oldBlock = parseBlockMatcher(obj.get("old_block").getAsString());
+        Block newBlock = resolve(BuiltInRegistries.BLOCK, Registries.BLOCK, obj.get("new_block").getAsString());
+        if (item == null || oldBlock == null || newBlock == null) return null;
 
         Item dropped = hasString(obj, "dropped")
                 ? resolve(BuiltInRegistries.ITEM, Registries.ITEM, obj.get("dropped").getAsString())
@@ -127,31 +122,14 @@ public final class EntityTransformManager {
                 ? resolve(BuiltInRegistries.SOUND_EVENT, Registries.SOUND_EVENT, obj.get("sound").getAsString())
                 : null;
 
-        boolean shift = true;
-        if (obj.has("shift") && obj.get("shift").isJsonPrimitive() && obj.get("shift").getAsJsonPrimitive().isBoolean()) {
-            shift = obj.get("shift").getAsBoolean();
-        }
-
         int damage = 1;
         if (obj.has("damage") && !obj.get("damage").isJsonNull()) {
-            Integer parsed = parseDamage(obj.get("damage"));
+            Integer parsed = parseNonNegativeInt(obj.get("damage"));
             if (parsed == null) return null;
             damage = parsed;
         }
 
-        boolean stillRide = true;
-        if (obj.has("still_ride") && obj.get("still_ride").isJsonPrimitive() && obj.get("still_ride").getAsJsonPrimitive().isBoolean()) {
-            stillRide = obj.get("still_ride").getAsBoolean();
-        }
-
-        Integer maxStillRiders = null;
-        if (obj.has("max_still_riders") && !obj.get("max_still_riders").isJsonNull()) {
-            Integer parsed = parseDamage(obj.get("max_still_riders"));
-            if (parsed == null) return null;
-            maxStillRiders = parsed;
-        }
-
-        return new TransformRule(item, oldEntity, newEntity, dropped, sound, shift, damage, stillRide, maxStillRiders);
+        return new TransformRule(item, oldBlock, newBlock, dropped, sound, damage);
     }
 
     private static boolean hasString(JsonObject obj, String key) {
@@ -159,7 +137,7 @@ public final class EntityTransformManager {
     }
 
     @Nullable
-    private static Integer parseDamage(JsonElement element) {
+    private static Integer parseNonNegativeInt(JsonElement element) {
         if (!element.isJsonPrimitive()) return null;
         JsonPrimitive primitive = element.getAsJsonPrimitive();
         if (primitive.isBoolean()) return null;
@@ -187,15 +165,15 @@ public final class EntityTransformManager {
     }
 
     @Nullable
-    private static EntityMatcher parseEntityMatcher(String raw) {
+    private static BlockMatcher parseBlockMatcher(String raw) {
         String trimmed = raw.trim();
         if (trimmed.isEmpty()) return null;
         if (trimmed.startsWith("#")) {
             Identifier id = Identifier.tryParse(trimmed.substring(1));
-            return id != null ? new EntityMatcher(TagKey.create(Registries.ENTITY_TYPE, id), null) : null;
+            return id != null ? new BlockMatcher(TagKey.create(Registries.BLOCK, id), null) : null;
         }
-        EntityType<?> type = resolve(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE, trimmed);
-        return type != null ? new EntityMatcher(null, type) : null;
+        Block block = resolve(BuiltInRegistries.BLOCK, Registries.BLOCK, trimmed);
+        return block != null ? new BlockMatcher(null, block) : null;
     }
 
     @Nullable
@@ -205,66 +183,29 @@ public final class EntityTransformManager {
         return registry.get(ResourceKey.create(registryKey, id)).map(Holder.Reference::value).orElse(null);
     }
 
-    private static boolean isVehicleInteractingEnabled(ServerLevel level) {
-        if (GameRules.ENABLE_ENTITY_INTERACTING == null) {
-            return true;
-        }
-        return level.getGameRules().get(GameRules.ENABLE_ENTITY_INTERACTING);
-    }
-
-    public static InteractionResult tryTransform(Entity target, Player player, InteractionHand hand) {
-        if (target.level() instanceof ServerLevel serverLevel && !isVehicleInteractingEnabled(serverLevel)) {
-            return InteractionResult.PASS;
-        }
-
+    public static InteractionResult tryTransform(ServerLevel level, BlockPos pos, Player player, InteractionHand hand) {
+        BlockState state = level.getBlockState(pos);
         ItemStack heldStack = player.getItemInHand(hand);
 
         for (TransformRule rule : RULES) {
-            if (!rule.matches(target, player, heldStack)) continue;
+            if (!rule.matches(state, level, heldStack)) continue;
 
-            if (target.level().isClientSide()) {
-                return InteractionResult.SUCCESS;
-            }
-            if (!(target.level() instanceof ServerLevel serverLevel)) {
-                return InteractionResult.PASS;
-            }
-
-            Entity replacement = rule.newEntity().create(serverLevel, EntitySpawnReason.COMMAND);
-            if (replacement == null) continue;
-
-            Entity vehicle = target.getVehicle();
-            List<Entity> passengers = new ArrayList<>(target.getPassengers());
-
-            if (target instanceof Container container) {
-                Containers.dropContents(serverLevel, target, container);
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity instanceof Container container) {
+                Containers.dropContents(level, pos, container);
                 container.clearContent();
             }
 
+            level.setBlock(pos, rule.newBlock().defaultBlockState(), Block.UPDATE_ALL);
+
             if (rule.dropped() != null) {
-                serverLevel.addFreshEntity(new ItemEntity(
-                        serverLevel, target.getX(), target.getY(), target.getZ(), new ItemStack(rule.dropped())
+                level.addFreshEntity(new ItemEntity(
+                        level,
+                        pos.getX() + 0.5,
+                        pos.getY() + 0.5,
+                        pos.getZ() + 0.5,
+                        new ItemStack(rule.dropped())
                 ));
-            }
-
-            replacement.setPos(target.getX(), target.getY(), target.getZ());
-            replacement.setYRot(target.getYRot());
-            replacement.setXRot(target.getXRot());
-            serverLevel.addFreshEntity(replacement);
-            target.discard();
-
-            if (rule.stillRide()) {
-                target.ejectPassengers();
-                if (vehicle != null && vehicle.isAlive()) {
-                    replacement.startRiding(vehicle, true, false);
-                }
-                int maxRiders = rule.maxStillRiders() != null ? rule.maxStillRiders() : Integer.MAX_VALUE;
-                int mountedCount = 0;
-                for (Entity passenger : passengers) {
-                    if (mountedCount >= maxRiders) break;
-                    if (passenger.isAlive() && passenger.startRiding(replacement, true, false)) {
-                        mountedCount++;
-                    }
-                }
             }
 
             if (!player.getAbilities().instabuild) {
@@ -279,7 +220,7 @@ public final class EntityTransformManager {
             }
 
             if (rule.sound() != null) {
-                serverLevel.playSound(null, target.blockPosition(), rule.sound(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                level.playSound(null, pos, rule.sound(), SoundSource.BLOCKS, 1.0F, 1.0F);
             }
 
             player.swing(hand, true);
