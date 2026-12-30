@@ -3,6 +3,10 @@
   "config.save": "Save and Quit",
   "config.apified.depends_on.option": "Depends on option \"%s\"",
   "config.apified.depends_on.gamerule": "Depends on the game rule \"%s\"",
+  "config.apified.reset_confirm": "Do you really want to reset?",
+  "config.apified.reset": "Reset",
+  "config.apified.yes": "Yes",
+  "config.apified.no": "No",
 
   "modmenu.descriptionTranslation.apified": "My API.",
   "fml.menu.mods.info.description.apified": "My API.",

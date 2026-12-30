@@ -1,4 +1,4 @@
-package starman.apified.api.command;
+package starman.apified.api.registration;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandBuildContext;

@@ -1,8 +1,12 @@
 {
-  "config.unsaved": "Пожалуйста, сохраните изменени",
+  "config.unsaved": "Пожалуйста, сохраните изменения",
   "config.save": "Сохранить и выйти",
   "config.apified.depends_on.option": "Зависит от параметра «%s»",
   "config.apified.depends_on.gamerule": "Зависит от игрового правила «%s»",
+  "config.apified.reset_confirm": "Вы действитьельно хотите сбросить?",
+  "config.apified.reset": "Сбросить",
+  "config.apified.yes": "Да",
+  "config.apified.no": "Нет",
 
   "modmenu.descriptionTranslation.apified": "Мой API.",
   "fml.menu.mods.info.description.apified": "Мой API.",

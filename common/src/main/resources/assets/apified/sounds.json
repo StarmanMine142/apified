@@ -1,0 +1,10 @@
+{
+  "reset": {
+    "sounds": [
+      {
+        "name": "apified:mus_cymbal",
+        "stream": true
+      }
+    ]
+  }
+}

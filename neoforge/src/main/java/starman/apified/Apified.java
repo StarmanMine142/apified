@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import starman.apified.api.command.CommandRegistration;
+import starman.apified.api.registration.CommandRegistration;
 import starman.apified.api.event.UseOnBlockCallback;
 import starman.apified.api.event.UseOnEntityCallback;
 import starman.apified.api.gamerule.GameRuleRegistry;
@@ -28,6 +28,9 @@ import starman.apified.api.network.NetworkRegistry;
 import starman.apified.api.network.bridge.ServerNetworkUtil;
 import starman.apified.api.network.rule_sync.ClientRuleState;
 import starman.apified.api.network.rule_sync.RuleSyncPayload;
+import starman.apified.api.registration.EntityRegistration;
+import starman.apified.api.registration.ItemRegistration;
+import starman.apified.api.registration.SoundRegistration;
 import starman.apified.impl.config.ConfigImpl;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
@@ -178,8 +181,15 @@ public final class Apified {
     }
 
     public void onRegister(RegisterEvent event) {
-        if (event.getRegistryKey().equals(Registries.GAME_RULE)) {
+        var key = event.getRegistryKey();
+        if (key.equals(Registries.GAME_RULE)) {
             GameRuleRegistry.fire();
+        } else if (key.equals(Registries.ENTITY_TYPE)) {
+            EntityRegistration.fire();
+        } else if (key.equals(Registries.ITEM)) {
+            ItemRegistration.fire();
+        } else if (key.equals(Registries.SOUND_EVENT)) {
+            SoundRegistration.fire();
         }
     }
 }

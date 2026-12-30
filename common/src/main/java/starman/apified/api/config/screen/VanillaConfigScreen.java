@@ -6,16 +6,17 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import starman.apified.ApifiedCommon;
 
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.*;
 
 @SuppressWarnings("unused")
@@ -32,11 +33,17 @@ public class VanillaConfigScreen extends Screen {
     private static final int WARNING_COLOR = 0xFFFF5555;
     private static final int ROW_BG_COLOR = 0x66000000;
 
+    private static final SoundEvent RESET_SOUND = SoundEvent.createVariableRangeEvent(
+            Identifier.fromNamespaceAndPath(ApifiedCommon.MOD_ID, "reset")
+    );
+
     private final @Nullable Screen parent;
     private final List<ConfigOption> options;
     private final Map<ConfigOption, List<ConfigDependency>> optionDependencies;
     private final @Nullable Runnable onSave;
+    private final @Nullable Runnable onReset;
     private final Component saveButtonLabel;
+    private final Component resetButtonLabel;
     private final Component unsavedWarning;
     private final boolean unsaveWarn;
     private final List<RowLabel> rowLabels = new ArrayList<>();
@@ -52,7 +59,9 @@ public class VanillaConfigScreen extends Screen {
             List<ConfigOption> options,
             Map<ConfigOption, List<ConfigDependency>> optionDependencies,
             @Nullable Runnable onSave,
+            @Nullable Runnable onReset,
             Component saveButtonLabel,
+            Component resetButtonLabel,
             Component unsavedWarning,
             boolean unsaveWarn
     ) {
@@ -61,7 +70,9 @@ public class VanillaConfigScreen extends Screen {
         this.options = options;
         this.optionDependencies = optionDependencies;
         this.onSave = onSave;
+        this.onReset = onReset;
         this.saveButtonLabel = saveButtonLabel;
+        this.resetButtonLabel = resetButtonLabel;
         this.unsavedWarning = unsavedWarning;
         this.unsaveWarn = unsaveWarn;
     }
@@ -217,11 +228,68 @@ public class VanillaConfigScreen extends Screen {
             y += OPTION_GAP;
         }
 
+        int footerY = this.height - 28;
+        int gap = 8;
+        int totalWidth = 260;
+        int buttonWidth = (totalWidth - gap) / 2;
+        int leftX = centerX - totalWidth / 2;
+
         this.addRenderableWidget(
                 Button.builder(saveButtonLabel, btn -> saveAndClose())
-                        .bounds(centerX - 100, this.height - 28, 200, OPTION_HEIGHT)
+                        .bounds(leftX, footerY, buttonWidth, OPTION_HEIGHT)
                         .build()
         );
+
+        this.addRenderableWidget(
+                Button.builder(resetButtonLabel, btn -> openResetConfirmation())
+                        .bounds(leftX + buttonWidth + gap, footerY, buttonWidth, OPTION_HEIGHT)
+                        .build()
+        );
+    }
+
+    private void openResetConfirmation() {
+        this.minecraft.setScreen(new ResetConfirmScreen(
+                this.title,
+                this,
+                this::startResetAnimation
+        ));
+    }
+
+    private void startResetAnimation() {
+        this.minecraft.setScreen(new ResetAnimationScreen(
+                this.title,
+                RESET_SOUND,
+                () -> {
+                    if (onReset != null) {
+                        onReset.run();
+                    } else {
+                        for (ConfigOption option : options) {
+                            option.revert();
+                        }
+                    }
+                    this.hasUnsavedChanges = false;
+                    this.showWarning = false;
+                    this.minecraft.setScreen(rebuildScreen());
+                }
+        ));
+    }
+
+    private Screen rebuildScreen() {
+        Builder builder = new Builder(this.title)
+                .parent(this.parent)
+                .optionWidth(this.optionWidth)
+                .columnsPerRow(this.configuredColumns)
+                .onSave(this.onSave)
+                .onReset(this.onReset)
+                .saveButtonLabel(this.saveButtonLabel)
+                .resetButtonLabel(this.resetButtonLabel)
+                .unsavedWarning(this.unsavedWarning)
+                .unsaveWarn(this.unsaveWarn);
+        builder.options.addAll(this.options);
+        for (Map.Entry<ConfigOption, List<ConfigDependency>> entry : this.optionDependencies.entrySet()) {
+            builder.optionDependencies.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+        return builder.build();
     }
 
     public void markChanged() {
@@ -303,6 +371,137 @@ public class VanillaConfigScreen extends Screen {
         this.minecraft.setScreen(this.parent);
     }
 
+    private static final class ResetConfirmScreen extends Screen {
+        private static final Component QUESTION = Component.translatable("config.apified.reset_confirm");
+        private static final Component NO_LABEL = Component.translatable("config.apified.no");
+        private static final Component YES_LABEL = Component.translatable("config.apified.yes");
+
+        private final Screen returnScreen;
+        private final Runnable onConfirm;
+
+        private ResetConfirmScreen(
+                Component modTitle,
+                Screen returnScreen,
+                Runnable onConfirm
+        ) {
+            super(modTitle);
+            this.returnScreen = returnScreen;
+            this.onConfirm = onConfirm;
+        }
+
+        @Override
+        protected void init() {
+            int centerX = this.width / 2;
+            int buttonY = this.height / 2 + 28;
+            int buttonWidth = 104;
+            int gap = 12;
+
+            this.addRenderableWidget(
+                    Button.builder(NO_LABEL, btn -> this.minecraft.setScreen(returnScreen))
+                            .bounds(centerX - buttonWidth - gap / 2, buttonY, buttonWidth, OPTION_HEIGHT)
+                            .build()
+            );
+
+            this.addRenderableWidget(
+                    Button.builder(YES_LABEL, btn -> onConfirm.run())
+                            .bounds(centerX + gap / 2, buttonY, buttonWidth, OPTION_HEIGHT)
+                            .build()
+            );
+        }
+
+        @Override
+        public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+            graphics.fill(0, 0, this.width, this.height, 0xFF000000);
+            super.extractRenderState(graphics, mouseX, mouseY, a);
+
+            int centerY = this.height / 2;
+            int questionX = (this.width - this.font.width(QUESTION)) / 2;
+            int titleX = (this.width - this.font.width(this.title)) / 2;
+
+            graphics.text(this.font, QUESTION, questionX, centerY - 34, TITLE_COLOR, true);
+            graphics.text(this.font, this.title, titleX, centerY - 6, TITLE_COLOR, true);
+        }
+
+        @Override
+        public void onClose() {
+            this.minecraft.setScreen(returnScreen);
+        }
+    }
+
+    private static final class ResetAnimationScreen extends Screen {
+        private static final int DURATION_TICKS = 130;
+        private static final float WHITE_START = 0.18F;
+
+        private final SoundEvent resetSound;
+        private final Runnable onComplete;
+        private final RandomSource random = RandomSource.create();
+        private int ticks = 0;
+        private boolean completed = false;
+        private boolean soundPlayed = false;
+
+        private ResetAnimationScreen(
+                Component modTitle,
+                SoundEvent resetSound,
+                Runnable onComplete
+        ) {
+            super(modTitle);
+            this.resetSound = resetSound;
+            this.onComplete = onComplete;
+        }
+
+        @Override
+        public void tick() {
+            if (completed) {
+                return;
+            }
+            ticks++;
+            if (ticks >= DURATION_TICKS) {
+                completed = true;
+                onComplete.run();
+            }
+        }
+
+        @Override
+        public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+            graphics.fill(0, 0, this.width, this.height, 0xFF000000);
+
+            float progress = Math.min(1.0F, (ticks + a) / DURATION_TICKS);
+            float scale = 1.0F + progress * progress * 3.5F;
+            float jitterAmp = progress * progress * 8.0F;
+
+            double jitterX = (this.random.nextDouble() * 2.0 - 1.0) * jitterAmp;
+            double jitterY = (this.random.nextDouble() * 2.0 - 1.0) * jitterAmp;
+
+            int textWidth = this.font.width(this.title);
+            float centerX = this.width / 2.0F;
+            float centerY = this.height / 2.0F;
+
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            pose.translate((float) (centerX + jitterX), (float) (centerY + jitterY));
+            pose.scale(scale, scale);
+            graphics.text(this.font, this.title, -textWidth / 2, -this.font.lineHeight / 2, TITLE_COLOR, true);
+            pose.popMatrix();
+
+            float whiteProgress = Math.max(0.0F, (progress - WHITE_START) / (1.0F - WHITE_START));
+            if (whiteProgress > 0.0F && !soundPlayed) {
+                soundPlayed = true;
+                this.minecraft.getSoundManager().play(
+                        SimpleSoundInstance.forUI(resetSound, 1.0F)
+                );
+            }
+
+            int alpha = Math.min(255, Math.round(whiteProgress * whiteProgress * 255.0F));
+            int whiteOverlay = (alpha << 24) | 0x00FFFFFF;
+            graphics.fill(0, 0, this.width, this.height, whiteOverlay);
+        }
+
+        @Override
+        public boolean shouldCloseOnEsc() {
+            return false;
+        }
+    }
+
     private record RowLabel(
             Component text,
             int bgX,
@@ -319,9 +518,11 @@ public class VanillaConfigScreen extends Screen {
         private final Map<ConfigOption, List<ConfigDependency>> optionDependencies = new IdentityHashMap<>();
         private @Nullable Screen parent;
         private @Nullable Runnable onSave;
+        private @Nullable Runnable onReset;
         private int optionWidth = DEFAULT_OPTION_WIDTH;
         private int columnsPerRow = 1;
         private Component saveButtonLabel = Component.translatable("config.save");
+        private Component resetButtonLabel = Component.translatable("config.apified.reset");
         private Component unsavedWarning = Component.translatable("config.unsaved")
                 .withStyle(ChatFormatting.RED);
         private boolean unsaveWarn = true;
@@ -350,6 +551,11 @@ public class VanillaConfigScreen extends Screen {
             return this;
         }
 
+        public Builder onReset(@Nullable Runnable onReset) {
+            this.onReset = onReset;
+            return this;
+        }
+
         public Builder saveButtonLabel(Component label) {
             this.saveButtonLabel = label;
             return this;
@@ -357,6 +563,16 @@ public class VanillaConfigScreen extends Screen {
 
         public Builder saveButtonKey(String translationKey, Object... args) {
             this.saveButtonLabel = Component.translatable(translationKey, args);
+            return this;
+        }
+
+        public Builder resetButtonLabel(Component label) {
+            this.resetButtonLabel = label;
+            return this;
+        }
+
+        public Builder resetButtonKey(String translationKey, Object... args) {
+            this.resetButtonLabel = Component.translatable(translationKey, args);
             return this;
         }
 
@@ -520,7 +736,9 @@ public class VanillaConfigScreen extends Screen {
                     List.copyOf(options),
                     copiedDeps,
                     onSave,
+                    onReset,
                     saveButtonLabel,
+                    resetButtonLabel,
                     unsavedWarning,
                     unsaveWarn
             );

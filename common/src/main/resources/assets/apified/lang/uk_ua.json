@@ -3,6 +3,10 @@
   "config.save": "Зберегти та вийти",
   "config.apified.depends_on.option": "Залежить від параметра «%s»",
   "config.apified.depends_on.gamerule": "Залежить від ігрового правила «%s»",
+  "config.apified.reset_confirm": "Ви справді хочете скинути?",
+  "config.apified.reset": "Скинути",
+  "config.apified.yes": "Так",
+  "config.apified.no": "Ні",
 
   "modmenu.descriptionTranslation.apified": "Мій API.",
   "fml.menu.mods.info.description.apified": "Мій API.",

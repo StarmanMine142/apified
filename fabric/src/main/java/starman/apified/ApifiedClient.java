@@ -5,15 +5,19 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import starman.apified.api.event.ContainerMouseClickRegistration;
 import starman.apified.api.event.ItemTooltipRegistration;
 import starman.apified.api.keymapping.KeyMappingRegistry;
 import starman.apified.api.misc.Access;
+import starman.apified.api.model_renderer.ModelRendererRegistration;
 import starman.apified.api.network.NetworkRegistry;
 import starman.apified.api.network.bridge.ClientNetworkUtil;
 import starman.apified.api.network.rule_sync.RuleSyncPayload;
@@ -69,6 +73,12 @@ public final class ApifiedClient implements ClientModInitializer {
                 return !consumed;
             });
         });
+
+        ModelRendererRegistration.fireLayers((location, definition) ->
+                ModelLayerRegistry.registerModelLayer(location, definition::get)
+        );
+
+        ModelRendererRegistration.fireRenderers(EntityRenderers::register);
 
         ApifiedCommon.LOGGER.info("Apified Client Initialized!");
     }

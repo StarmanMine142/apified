@@ -14,19 +14,25 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
-import starman.apified.api.command.CommandRegistration;
+import starman.apified.api.registration.CommandRegistration;
 import starman.apified.api.event.UseOnBlockCallback;
 import starman.apified.api.event.UseOnEntityCallback;
 import starman.apified.api.gamerule.GameRuleRegistry;
 import starman.apified.api.network.NetworkRegistry;
 import starman.apified.api.network.bridge.ServerNetworkUtil;
 import starman.apified.api.network.rule_sync.RuleSyncPayload;
+import starman.apified.api.registration.EntityRegistration;
+import starman.apified.api.registration.ItemRegistration;
+import starman.apified.api.registration.SoundRegistration;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
 public final class Apified implements ModInitializer {
     @Override
     public void onInitialize() {
         GameRuleRegistry.fire();
+        SoundRegistration.fire();
+        EntityRegistration.fire();
+        ItemRegistration.fire();
 
         ServerNetworkUtil.setBridge(ServerPlayNetworking::send);
 
