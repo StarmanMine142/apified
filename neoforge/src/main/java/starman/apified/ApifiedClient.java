@@ -7,7 +7,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -16,7 +15,6 @@ import starman.apified.api.event.ContainerMouseClickRegistration;
 import starman.apified.api.event.ItemTooltipRegistration;
 import starman.apified.api.keymapping.KeyMappingRegistry;
 import starman.apified.api.misc.Access;
-import starman.apified.api.model_renderer.ModelRendererRegistration;
 import starman.apified.api.network.bridge.ClientNetworkUtil;
 
 import java.util.List;
@@ -94,16 +92,5 @@ public final class ApifiedClient {
         if (consumed) {
             event.setCanceled(true);
         }
-    }
-
-    @SubscribeEvent
-    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        ModelRendererRegistration.fireLayers(event::registerLayerDefinition
-        );
-    }
-
-    @SubscribeEvent
-    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        ModelRendererRegistration.fireRenderers(event::registerEntityRenderer);
     }
 }

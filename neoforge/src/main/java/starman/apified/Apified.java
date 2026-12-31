@@ -1,6 +1,5 @@
 package starman.apified;
 
-import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +11,6 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -20,7 +18,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import starman.apified.api.registration.CommandRegistration;
 import starman.apified.api.event.UseOnBlockCallback;
 import starman.apified.api.event.UseOnEntityCallback;
 import starman.apified.api.gamerule.GameRuleRegistry;
@@ -28,9 +25,6 @@ import starman.apified.api.network.NetworkRegistry;
 import starman.apified.api.network.bridge.ServerNetworkUtil;
 import starman.apified.api.network.rule_sync.ClientRuleState;
 import starman.apified.api.network.rule_sync.RuleSyncPayload;
-import starman.apified.api.registration.EntityRegistration;
-import starman.apified.api.registration.ItemRegistration;
-import starman.apified.api.registration.SoundRegistration;
 import starman.apified.impl.config.ConfigImpl;
 import starman.apified.impl.rule_sync.RuleSyncBridgeRegistry;
 
@@ -47,13 +41,6 @@ public final class Apified {
         RuleSyncBridgeRegistry.setSender(PacketDistributor::sendToPlayer);
 
         ApifiedCommon.onInitialize();
-
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
-                CommandRegistration.fire(
-                        event.getDispatcher(),
-                        event.getBuildContext(),
-                        event.getCommandSelection() == Commands.CommandSelection.DEDICATED
-                ));
 
         if (FMLEnvironment.getDist().isClient()) {
             modEventBus.addListener(this::onClientSetup);
@@ -181,15 +168,8 @@ public final class Apified {
     }
 
     public void onRegister(RegisterEvent event) {
-        var key = event.getRegistryKey();
-        if (key.equals(Registries.GAME_RULE)) {
+        if (event.getRegistryKey().equals(Registries.GAME_RULE)) {
             GameRuleRegistry.fire();
-        } else if (key.equals(Registries.ENTITY_TYPE)) {
-            EntityRegistration.fire();
-        } else if (key.equals(Registries.ITEM)) {
-            ItemRegistration.fire();
-        } else if (key.equals(Registries.SOUND_EVENT)) {
-            SoundRegistration.fire();
         }
     }
 }
