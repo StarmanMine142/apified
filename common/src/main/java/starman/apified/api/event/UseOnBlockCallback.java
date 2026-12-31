@@ -19,7 +19,7 @@ public interface UseOnBlockCallback {
     }
 
     static InteractionResult invoker(Player player, ServerLevel level, InteractionHand hand, BlockPos pos) {
-        for (starman.apified.api.event.UseOnBlockCallback callback : CALLBACKS) {
+        for (UseOnBlockCallback callback : CALLBACKS) {
             InteractionResult result = callback.onUseBlock(player, level, hand, pos);
             if (result != InteractionResult.PASS) {
                 return result;

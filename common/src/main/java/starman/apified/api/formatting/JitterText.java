@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
 
+@SuppressWarnings("unused")
 public final class JitterText {
     private static final RandomSource RANDOM = RandomSource.create();
 

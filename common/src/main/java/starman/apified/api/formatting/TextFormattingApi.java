@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
+@SuppressWarnings("unused")
 public final class TextFormattingApi {
     private TextFormattingApi() {}
 

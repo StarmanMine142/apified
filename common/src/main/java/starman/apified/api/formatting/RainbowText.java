@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
+@SuppressWarnings("unused")
 public final class RainbowText {
     private RainbowText() {}
 

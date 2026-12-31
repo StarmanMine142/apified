@@ -22,33 +22,33 @@ public final class CreditsApiTest {
 
         CreditsRegistry.register(CreditEntry.ofLines(
                 Identifier.fromNamespaceAndPath("test_alpha", "credits"),
-                1,
+                999,
                 TextFormattingApi.rainbowStatic("Alpha Mod"),
                 List.of(
-                        Component.literal("First by priority (1) and first alphabetically among ones.").withStyle(ChatFormatting.GOLD),
+                        Component.literal("First by priority (999) and first alphabetically among ones.").withStyle(ChatFormatting.GOLD),
                         Component.literal("Title built with a static rainbow.").withStyle(ChatFormatting.GRAY)
                 )
         ));
 
         CreditsRegistry.register(CreditEntry.ofLines(
                 Identifier.fromNamespaceAndPath("test_beta", "credits"),
-                1,
+                999,
                 Component.literal("Beta Mod"),
                 List.of(
-                        Component.literal("Also priority 1, but comes after Alpha Mod alphabetically.").withStyle(ChatFormatting.AQUA)
+                        Component.literal("Also priority 999, but comes after Alpha Mod alphabetically.").withStyle(ChatFormatting.AQUA)
                 )
         ));
 
         CreditsRegistry.register(CreditEntry.ofText(
                 Identifier.fromNamespaceAndPath("test_gamma", "credits"),
-                2,
+                1000,
                 Component.literal("Gamma Mod"),
-                Component.literal("Priority 2 — listed below entries with priority 1.").withStyle(ChatFormatting.GREEN)
+                Component.literal("Priority 1000 — listed below entries with priority 999.").withStyle(ChatFormatting.GREEN)
         ));
 
         CreditsRegistry.register(CreditEntry.ofLines(
                 Identifier.fromNamespaceAndPath("test_center", "credits"),
-                3,
+                1001,
                 Component.literal("Centered Mod"),
                 List.of(
                         Component.literal("This entry is centered across the column.").withStyle(ChatFormatting.YELLOW),
@@ -59,7 +59,7 @@ public final class CreditsApiTest {
 
         CreditsRegistry.register(CreditEntry.ofLines(
                 Identifier.fromNamespaceAndPath("test_right", "credits"),
-                4,
+                1002,
                 Component.literal("Right Aligned Mod"),
                 List.of(
                         Component.literal("This entry is aligned to the right edge.").withStyle(ChatFormatting.LIGHT_PURPLE),
@@ -70,7 +70,7 @@ public final class CreditsApiTest {
 
         CreditsRegistry.register(CreditEntry.custom(
                 Identifier.fromNamespaceAndPath("test_formatting", "credits"),
-                5,
+                1003,
                 Component.literal("Formatting Demo"),
                 List.of(Component.literal("Fallback text")),
                 (graphics, left, top, width, mouseX, mouseY, partialTick) -> {
