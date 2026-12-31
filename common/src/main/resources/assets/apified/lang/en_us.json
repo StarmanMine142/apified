@@ -8,6 +8,17 @@
   "config.apified.yes": "Yes",
   "config.apified.no": "No",
 
+  "credits.apified": "Credits",
+  "apified.credits.authors": "Authors",
+  "apified.credits.contributors": "Contributors",
+  "apified.credits.artists": "Artists",
+  "apified.credits.owners": "Owners",
+  "apified.credits.testers": "Testers",
+  "apified.credits.taken": "Some ideas and resources are taken from various sources!",
+
+  "apified.credits.title": "Apified Credits",
+  "apified.credits.utdr": "Reset concept and sound effect",
+
   "modmenu.descriptionTranslation.apified": "My API.",
   "fml.menu.mods.info.description.apified": "My API.",
   "neoforge.screen.mods.info.description.apified": "My API."

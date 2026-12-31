@@ -3,10 +3,21 @@
   "config.save": "Сохранить и выйти",
   "config.apified.depends_on.option": "Зависит от параметра «%s»",
   "config.apified.depends_on.gamerule": "Зависит от игрового правила «%s»",
-  "config.apified.reset_confirm": "Вы действитьельно хотите сбросить?",
+  "config.apified.reset_confirm": "Вы действительно хотите сбросить?",
   "config.apified.reset": "Сбросить",
   "config.apified.yes": "Да",
   "config.apified.no": "Нет",
+
+  "credits.apified": "Упоминания",
+  "apified.credits.authors": "Авторы",
+  "apified.credits.contributors": "Контрибуторы",
+  "apified.credits.artists": "Художники",
+  "apified.credits.owners": "Владельцы",
+  "apified.credits.testers": "Тестеры",
+  "apified.credits.taken": "Некоторые идеи и ресурсы взяты с разных источников!",
+
+  "apified.credits.title": "Упоминания Apified",
+  "apified.credits.utdr": "Концепт и звуковой эффект сброса",
 
   "modmenu.descriptionTranslation.apified": "Мой API.",
   "fml.menu.mods.info.description.apified": "Мой API.",

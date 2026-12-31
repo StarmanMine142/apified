@@ -11,10 +11,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import starman.apified.ApifiedCommon;
+import starman.apified.api.formatting.TextFormattingApi;
 
 import java.util.*;
 import java.util.function.*;
@@ -434,7 +434,7 @@ public class VanillaConfigScreen extends Screen {
 
         private final SoundEvent resetSound;
         private final Runnable onComplete;
-        private final RandomSource random = RandomSource.create();
+        private final boolean hasScaleMethod;
         private int ticks = 0;
         private boolean completed = false;
         private boolean soundPlayed = false;
@@ -447,6 +447,16 @@ public class VanillaConfigScreen extends Screen {
             super(modTitle);
             this.resetSound = resetSound;
             this.onComplete = onComplete;
+            this.hasScaleMethod = checkScaleMethod();
+        }
+
+        private static boolean checkScaleMethod() {
+            try {
+                GuiGraphicsExtractor.class.getMethod("pose");
+                return true;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
         }
 
         @Override
@@ -469,18 +479,24 @@ public class VanillaConfigScreen extends Screen {
             float scale = 1.0F + progress * progress * 3.5F;
             float jitterAmp = progress * progress * 8.0F;
 
-            double jitterX = (this.random.nextDouble() * 2.0 - 1.0) * jitterAmp;
-            double jitterY = (this.random.nextDouble() * 2.0 - 1.0) * jitterAmp;
-
             int textWidth = this.font.width(this.title);
             float centerX = this.width / 2.0F;
             float centerY = this.height / 2.0F;
 
             var pose = graphics.pose();
             pose.pushMatrix();
-            pose.translate((float) (centerX + jitterX), (float) (centerY + jitterY));
+            pose.translate(centerX, centerY);
             pose.scale(scale, scale);
-            graphics.text(this.font, this.title, -textWidth / 2, -this.font.lineHeight / 2, TITLE_COLOR, true);
+            TextFormattingApi.drawJitter(
+                    graphics,
+                    this.font,
+                    this.title,
+                    -textWidth / 2,
+                    -this.font.lineHeight / 2,
+                    TITLE_COLOR,
+                    true,
+                    jitterAmp
+            );
             pose.popMatrix();
 
             float whiteProgress = Math.max(0.0F, (progress - WHITE_START) / (1.0F - WHITE_START));

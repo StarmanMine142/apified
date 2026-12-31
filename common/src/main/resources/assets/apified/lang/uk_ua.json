@@ -8,6 +8,17 @@
   "config.apified.yes": "Так",
   "config.apified.no": "Ні",
 
+  "credits.apified": "Згадки",
+  "apified.credits.authors": "Автори",
+  "apified.credits.contributors": "Дописувачі",
+  "apified.credits.artists": "Художники",
+  "apified.credits.owners": "Власники",
+  "apified.credits.testers": "Тестери",
+  "apified.credits.taken": "Деякі ідеї та ресурси взяті з різних джерел!",
+
+  "apified.credits.title": "Згадки Apified",
+  "apified.credits.utdr": "Концепт та звуковий ефект скидання",
+
   "modmenu.descriptionTranslation.apified": "Мій API.",
   "fml.menu.mods.info.description.apified": "Мій API.",
   "neoforge.screen.mods.info.description.apified": "Мій API."
